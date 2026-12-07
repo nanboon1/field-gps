@@ -535,6 +535,9 @@ document.addEventListener('visibilitychange',keepAwake);document.addEventListene
 
 /* ── 시작 ── */
 renderRecent();applyMode();
+/* 실제 현장 앱(github.io)에서는 시뮬레이션을 쓰지 않음: 가짜 좌표가 기록되는 사고 방지. 미리보기에서만 보임 */
+const SIM_OK=!/github\.io$/i.test(location.hostname);
+if(!SIM_OK){cfg.sim=false;save('cfg',cfg);$('simOn').hidden=true;$('simTog').hidden=true}
 if(cfg.sim)setSim(true);else startGps();
 update();
 }
