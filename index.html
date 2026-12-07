@@ -98,7 +98,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
     <span class="num" id="acc">정확도 –</span>
     <span class="num small" style="color:#a9aeb6" id="age"></span>
     <span style="flex:1"></span>
-    <span class="small" style="color:#a9aeb6">EPSG:5186</span>
+    <span class="small" style="color:#a9aeb6" id="epsgLbl">EPSG:5187</span>
   </div>
   <div class="xy">
     <div>X (북)<b class="num" id="cx">–</b></div>
@@ -220,9 +220,10 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
       <div class="grid2">
         <div><label for="tol">측설 허용오차</label><select id="tol"><option value="0.01">1 cm</option><option value="0.02">2 cm</option><option value="0.03" selected>3 cm</option><option value="0.05">5 cm</option><option value="0.1">10 cm</option></select></div>
         <div><label for="txh">.scr 글자 높이 (m)</label><input id="txh" inputmode="decimal" value="0.5"></div>
+        <div style="grid-column:1/-1"><label for="epsg">좌표계 (SurPad 작업 좌표계와 같게)</label><select id="epsg"><option value="5185">서부원점 EPSG:5185 (125°)</option><option value="5186">중부원점 EPSG:5186 (127°)</option><option value="5187">동부원점 EPSG:5187 (129°)</option><option value="5188">동해원점 EPSG:5188 (131°)</option></select></div>
       </div>
       <div class="row" style="margin-top:10px"><button id="simTog">시뮬레이션 켜기</button><button id="wipe" style="color:var(--bad)">모든 데이터 지우기</button></div>
-      <p class="small">좌표 변환: WGS84 위경도 → GRS80 중부원점(EPSG:5186, 원점 38°N 127°E, 가산 X 600,000 / Y 200,000). 데이터는 이 기기 브라우저에만 저장되니 작업 끝에 꼭 내보내세요.</p>
+      <p class="small">좌표 변환: WGS84 위경도 → GRS80 TM (위 좌표계, 원점 위도 38°, 가산 X 600,000 / Y 200,000). 데이터는 이 기기 브라우저에만 저장되니 작업 끝에 꼭 내보내세요.</p>
     </div>
   </section>
 </main>
@@ -243,19 +244,21 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const f3=v=>v==null||isNaN(v)?'–':v.toFixed(3);
 
 /* ── WGS84 → EPSG:5186 (GRS80 TM, Krüger 4차) ── */
+const ZONES={5185:['서부원점',125],5186:['중부원점',127],5187:['동부원점',129],5188:['동해원점',131]};
 const toTM=(()=>{const a=6378137,f=1/298.257222101,n=f/(2-f),n2=n*n,n3=n2*n,n4=n3*n,
-A=a/(1+n)*(1+n2/4+n4/64),e=Math.sqrt(f*(2-f)),d=Math.PI/180,L0=127*d,
+A=a/(1+n)*(1+n2/4+n4/64),e=Math.sqrt(f*(2-f)),d=Math.PI/180,
+Lz=()=>(ZONES[cfg.epsg]||ZONES[5187])[1]*d,
 al=[n/2-2/3*n2+5/16*n3+41/180*n4,13/48*n2-3/5*n3+557/1440*n4,61/240*n3-103/140*n4,49561/161280*n4];
-const xy=(p,l)=>{const s=Math.sin(p),t=Math.sinh(Math.atanh(s)-e*Math.atanh(e*s)),L=l-L0,
+const xy=(p,l,L0)=>{const s=Math.sin(p),t=Math.sinh(Math.atanh(s)-e*Math.atanh(e*s)),L=l-L0,
 xp=Math.atan2(t,Math.cos(L)),ep=Math.atanh(Math.sin(L)/Math.sqrt(1+t*t));let x=xp,y=ep;
 for(let j=1;j<=4;j++){x+=al[j-1]*Math.sin(2*j*xp)*Math.cosh(2*j*ep);y+=al[j-1]*Math.cos(2*j*xp)*Math.sinh(2*j*ep)}return[A*x,A*y]};
-const X0=xy(38*d,L0)[0];
-return(lat,lon)=>{const[x,y]=xy(lat*d,lon*d);return{N:600000+x-X0,E:200000+y}}})();
+return(lat,lon)=>{const L0=Lz(),X0=xy(38*d,L0,L0)[0],[x,y]=xy(lat*d,lon*d,L0);return{N:600000+x-X0,E:200000+y}}})();
 
 /* ── 저장 ── */
 const load=(k,v)=>{try{const s=localStorage.getItem('gpsui.'+k);return s?JSON.parse(s):v}catch{return v}};
 const save=(k,v)=>{try{localStorage.setItem('gpsui.'+k,JSON.stringify(v))}catch{toast('저장 공간이 부족합니다')}};
 let T=load('targets',[]),P=load('points',[]),cfg=load('cfg',{ti:0,tol:0.03,txh:0.5,avg:5,sim:false}),dxf=load('dxf',null);
+if(!cfg.epsg)cfg.epsg=5187;
 let pos=null,lastFix=0,sim=false,simPos=null,watchId=null,wasIn=false;
 
 const toastEl=$('toast');let tt;
@@ -352,7 +355,7 @@ function renderData(){
   $('tList').innerHTML=T.length?T.map((t,i)=>`<li class="${i===cfg.ti?'sel':''}"><div><div class="nm">${esc(t.name)}${t.done?' ✓':''}</div><div class="num small">X ${f3(t.N)} · Y ${f3(t.E)}${t.Z!=null?' · Z '+f3(t.Z):''}</div></div><div class="row" style="flex-wrap:nowrap"><button data-go="${i}">측설</button><button data-dt="${i}" aria-label="삭제">✕</button></div></li>`).join(''):'<li class="empty">목표점이 없습니다</li>';
   $('pCount').textContent=P.length+'점';
   $('pList').innerHTML=P.length?P.slice().reverse().map((p,j)=>{const i=P.length-1-j;return`<li><div><div class="nm">${esc(p.name)} <span class="cd">${esc(p.code)}</span></div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t)}</div></div><button data-dp="${i}" aria-label="삭제">✕</button></li>`}).join(''):'<li class="empty">기록한 점이 없습니다</li>';
-  $('tol').value=cfg.tol;$('txh').value=cfg.txh;
+  $('tol').value=cfg.tol;$('txh').value=cfg.txh;$('epsg').value=cfg.epsg;
 }
 $('tList').onclick=async e=>{const g=e.target.dataset.go,d=e.target.dataset.dt;
   if(g!=null){cfg.ti=+g;wasIn=false;save('cfg',cfg);show('stake');update()}
@@ -370,6 +373,8 @@ function importCsv(txt){let k=0;for(const ln of txt.split(/\r?\n/)){const c=ln.t
 $('csvAdd').onclick=()=>{importCsv($('csvIn').value);$('csvIn').value=''};
 $('csvFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const b=await f.arrayBuffer();let s=new TextDecoder('utf-8').decode(b);if(s.includes(String.fromCharCode(0xFFFD)))try{s=new TextDecoder('euc-kr').decode(b)}catch{}importCsv(s);e.target.value=''};
 $('tol').onchange=()=>{cfg.tol=+$('tol').value;save('cfg',cfg);update()};
+$('epsg').onchange=()=>{cfg.epsg=+$('epsg').value;save('cfg',cfg);$('epsgLbl').textContent='EPSG:'+cfg.epsg;toast('좌표계: '+ZONES[cfg.epsg][0]+'. 새 위치부터 적용됩니다')};
+$('epsgLbl').textContent='EPSG:'+cfg.epsg;
 $('txh').onchange=()=>{cfg.txh=num($('txh').value)||0.5;save('cfg',cfg)};
 $('simTog').onclick=()=>setSim(!sim);$('simOn').onclick=()=>setSim(true);$('retry').onclick=startGps;
 $('wipe').onclick=async()=>{if(await ask('목표점, 기록한 점, 도면을 모두 지웁니다. 되돌릴 수 없습니다.')){T=[];P=[];dxf=null;['targets','points','dxf'].forEach(k=>save(k,k==='dxf'?null:[]));renderData();renderRecent();update()}};

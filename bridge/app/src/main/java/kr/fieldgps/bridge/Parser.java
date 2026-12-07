@@ -80,7 +80,7 @@ final class Parser {
         Result r = new Result();
         Double h = get(m, "KEY_BLH_H"), nn = get(m, "key_neh_n"), ne = get(m, "key_neh_e"), nh = get(m, "key_neh_h");
         Double st = get(m, "solve_status"), hr = get(m, "key_Hrms"), vr = get(m, "key_Vrms"), sl = get(m, "key_GNSSSatLock");
-        double[] ll = pickLatLon(b, l, nn, ne);
+        double[] ll = {b, l, 0}; // 2026-12-07 실측: KEY_BLH_B/L은 십진 도(degree)
         r.lat = ll[0]; r.lon = ll[1];
         r.latKey = "KEY_BLH_B" + (ll[2] == 1 ? "(라디안)" : ll[2] == 2 ? "(도분초)" : ""); r.lonKey = "KEY_BLH_L";
         // 웹 앱의 Z를 SurPad 화면의 Z와 맞추기 위해 key_neh_h(SurPad 좌표계 높이)를 우선 쓴다
