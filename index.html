@@ -416,7 +416,7 @@ $('epsg').onchange=()=>{cfg.epsg=+$('epsg').value;save('cfg',cfg);$('epsgLbl').t
 $('epsgLbl').textContent='EPSG:'+cfg.epsg;
 $('txh').onchange=()=>{cfg.txh=num($('txh').value)||0.5;save('cfg',cfg)};
 $('simTog').onclick=()=>setSim(!sim);$('simOn').onclick=()=>setSim(true);$('retry').onclick=startGps;
-$('wipe').onclick=async()=>{if(await ask('목표점, 기록한 점, 도면을 모두 지웁니다. 되돌릴 수 없습니다.')){T=[];P=[];dxf=null;['targets','points','dxf'].forEach(k=>save(k,k==='dxf'?null:[]));renderData();renderRecent();update()}};
+$('wipe').onclick=async()=>{if(await ask('목표점, 기록한 점, 도면을 모두 지웁니다. 되돌릴 수 없습니다.')){T=[];P=[];dxf=null;['targets','points'].forEach(k=>save(k,[]));try{localStorage.removeItem('gpsui.dxf')}catch{}DB.put('dxf',null).catch(()=>{});renderData();renderRecent();update()}};
 
 /* ── 내보내기 ── */
 const stamp=()=>new Date().toLocaleString('sv-SE').slice(0,16).replace(/[-: ]/g,'');
@@ -434,15 +434,18 @@ $('expScr').onclick=()=>out(`측점_${stamp()}.scr`,scr(),'text/plain;charset=ut
 $('cpCsv').onclick=()=>copy(csv().slice(1));$('cpScr').onclick=()=>copy(scr());
 
 /* ── 배수설비 모드 ── */
-const KN={O:'오수받이',K:'K',W:'W'},KP={O:'오수',K:'K',W:'W'};
+const KN={O:'오수받이',K:'K',W:'W'},KP={O:'오수',K:'k',W:'w'};
 if(!cfg.bsPre)cfg.bsPre='BT';if(!cfg.bsKind)cfg.bsKind='K';
 let bsChk={};
 function applyMode(){const on=cfg.mode==='bs';$('bsMode').hidden=!on;$('genSurvey').hidden=on;
   tabs.find(b=>b.dataset.t==='survey').textContent=on?'배수설비':'측량';if(on)renderBs()}
 $('mode').onchange=()=>{cfg.mode=$('mode').value;save('cfg',cfg);applyMode();toast(cfg.mode==='bs'?'측량 탭이 배수설비 화면으로 바뀌었습니다':'일반 측량 화면으로 돌아갑니다')};
 const bsPts=()=>P.filter(p=>p.site&&p.site===cfg.bsSite);
-function bsName(k){const pre=(cfg.bsPre||'')+KP[k],re=new RegExp('^'+pre.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\d+)$');
-  let m=0;for(const p of bsPts()){const r=String(p.name).match(re);if(r)m=Math.max(m,+r[1])}return pre+(m+1)}
+/* 점 이름: BT + 관리번호 숫자 + k/w 번호 (예: BT107k1, BT107w3), 오수받이는 BT107오수 (두 번째부터 BT107오수2) */
+function bsBase(){const s=String(cfg.bsSite||''),m=s.match(/(\d+)(?!.*\d)/);return (cfg.bsPre||'')+(m?m[1]:s.replace(/[^0-9A-Za-z가-힣]/g,''))}
+function bsName(k){const pre=bsBase()+KP[k],re=new RegExp('^'+pre.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\d*)$','i');
+  let m=0,any=false;for(const p of bsPts()){const r=String(p.name).match(re);if(r){any=true;m=Math.max(m,r[1]?+r[1]:1)}}
+  if(k==='O')return any?pre+(m+1):pre;return pre+(m+1)}
 function bsDistUpd(){const L=bsPts(),o=L.filter(p=>p.kind==='O').pop(),l=o||L[L.length-1];$('bsDist').textContent=l&&pos?(o?'오수받이('+l.name+')':'마지막 점('+l.name+')')+'에서 '+Math.hypot(pos.N-l.N,pos.E-l.E).toFixed(2)+' m':''}
 function renderBs(){
   $('bsSite').value=cfg.bsSite||'';$('bsPre').value=cfg.bsPre||'';
@@ -486,12 +489,20 @@ const cv=$('map'),cx=cv.getContext('2d');let view=null,W=0,H=0;
 function resize(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);draw()}
 new ResizeObserver(resize).observe($('mapwrap'));
 const sp=(E,N)=>[W/2+(E-view.E)*view.s,H/2-(N-view.N)*view.s];
-function fit(){const pts=[...T,...P];if(pos)pts.push(pos);if(dxf)for(const l of dxf.L)for(const q of l)pts.push({E:q[0],N:q[1]});
+function fit(){const pts=[...T,...P];if(pos)pts.push(pos);if(dxf&&!T.length&&!P.length&&!pos&&dxf.L.length){let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(const l of dxf.L){a=Math.min(a,l.bb[0]);c=Math.min(c,l.bb[1]);b=Math.max(b,l.bb[2]);d=Math.max(d,l.bb[3])}pts.push({E:a,N:c},{E:b,N:d})}
   if(!pts.length){view={E:198053,N:551862,s:2};return draw()}
   let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(const p of pts){a=Math.min(a,p.E);b=Math.max(b,p.E);c=Math.min(c,p.N);d=Math.max(d,p.N)}
   view={E:(a+b)/2,N:(c+d)/2,s:Math.min(400,Math.min((W-80)/Math.max(b-a,1),(H-80)/Math.max(d-c,1)))};draw()}
 function draw(){if(!view||!W)return;const st=getComputedStyle(document.body),ink=st.color;cx.clearRect(0,0,W,H);
-  if(dxf){cx.strokeStyle=ink;cx.globalAlpha=.55;cx.lineWidth=1;for(const l of dxf.L){cx.beginPath();l.forEach((q,i)=>{const[x,y]=sp(q[0],q[1]);i?cx.lineTo(x,y):cx.moveTo(x,y)});cx.stroke()}cx.globalAlpha=1}
+  if(dxf){const e0=view.E-W/2/view.s,e1=view.E+W/2/view.s,n0=view.N-H/2/view.s,n1=view.N+H/2/view.s,px=1/view.s;
+    cx.strokeStyle=ink;cx.globalAlpha=.5;cx.lineWidth=1;cx.beginPath();
+    for(const l of dxf.L){const b=l.bb;if(b[2]<e0||b[0]>e1||b[3]<n0||b[1]>n1)continue;if(b[2]-b[0]<px&&b[3]-b[1]<px)continue;
+      const q=l.q;let[x,y]=sp(q[0][0],q[0][1]);cx.moveTo(x,y);for(let i=1;i<q.length;i++){[x,y]=sp(q[i][0],q[i][1]);cx.lineTo(x,y)}}
+    cx.stroke();
+    if(dxf.X.length){cx.fillStyle=ink;cx.globalAlpha=.75;let k=0;
+      for(const t of dxf.X){const hp=t[2]*view.s;if(hp<7)continue;if(t[0]<e0-50||t[0]>e1||t[1]<n0||t[1]>n1+5)continue;if(++k>1500)break;
+        const[x,y]=sp(t[0],t[1]);cx.save();cx.translate(x,y);if(t[3])cx.rotate(-t[3]*Math.PI/180);cx.font=Math.min(hp,40).toFixed(1)+'px Pretendard,sans-serif';cx.fillText(t[4],0,0);cx.restore()}}
+    cx.globalAlpha=1}
   cx.font='600 13px Pretendard,sans-serif';
   P.forEach(p=>{const[x,y]=sp(p.E,p.N);cx.fillStyle='#2b6fd6';cx.beginPath();cx.arc(x,y,4,0,7);cx.fill();if(view.s>8)cx.fillText(p.name,x+6,y-6)});
   T.forEach((t,i)=>{const[x,y]=sp(t.E,t.N),sel=i===cfg.ti;cx.fillStyle=t.done?'#0a9d4a':sel?'#ff5a00':ink;cx.beginPath();cx.moveTo(x,y-(sel?11:8));cx.lineTo(x+(sel?9:7),y+(sel?7:5));cx.lineTo(x-(sel?9:7),y+(sel?7:5));cx.closePath();cx.fill();cx.fillText(t.name,x+10,y+4)});
@@ -509,7 +520,7 @@ $('mIn').onclick=()=>{view.s*=1.5;draw()};$('mOut').onclick=()=>{view.s/=1.5;dra
 $('mMe').onclick=()=>{if(!pos)return toast('위치가 없습니다');view.E=pos.E;view.N=pos.N;view.s=Math.max(view.s,40);draw()};
 function tap(x,y){const pop=$('pop');let best=null,bd=28;
   T.forEach((t,i)=>{const[a,b]=sp(t.E,t.N),d=Math.hypot(a-x,b-y);if(d<bd){bd=d;best={t:i}}});
-  if(!best&&dxf)for(const l of dxf.L)for(const q of l){const[a,b]=sp(q[0],q[1]),d=Math.hypot(a-x,b-y);if(d<bd){bd=d;best={E:q[0],N:q[1]}}}
+  if(!best&&dxf)for(const l of dxf.L){const[a0,b0]=sp(l.bb[0],l.bb[3]),[a1,b1]=sp(l.bb[2],l.bb[1]);if(x<a0-bd||x>a1+bd||y<b0-bd||y>b1+bd)continue;for(const q of l.q){const[a,b]=sp(q[0],q[1]),d=Math.hypot(a-x,b-y);if(d<bd){bd=d;best={E:q[0],N:q[1]}}}}
   if(!best){pop.style.display='none';return}
   if(best.t!=null){cfg.ti=best.t;wasIn=false;save('cfg',cfg);update();const t=T[best.t];pop.innerHTML=`<b>${esc(t.name)}</b> 선택됨<div class="row" style="margin-top:6px"><button class="pri" id="popGo">측설 시작</button></div>`}
   else pop.innerHTML=`<b>도면 꼭짓점</b><div class="num small">X ${f3(best.N)} · Y ${f3(best.E)}</div><div class="row" style="margin-top:6px"><button class="pri" id="popAdd">목표점으로 측설</button></div>`;
@@ -518,23 +529,47 @@ function tap(x,y){const pop=$('pop');let best=null,bd=28;
   if(a)a.onclick=()=>{addTarget('D'+(T.length+1),best.N,best.E,null);cfg.ti=T.length-1;save('cfg',cfg);pop.style.display='none';update();show('stake')}}
 
 /* ── DXF 읽기 (LINE, LWPOLYLINE, POLYLINE, CIRCLE, ARC, POINT) ── */
-function parseDxf(txt){const r=txt.split(/\r?\n/),L=[];let i=0,inE=false,cur=null,poly=null;
-  const g=[];for(;i+1<r.length;i+=2)g.push([+r[i].trim(),r[i+1].trim()]);
-  const flush=()=>{if(!cur)return;const c=cur;cur=null;const v=c.v;
-    if(c.t==='LINE'&&v[10]&&v[11])L.push([[v[10][0],v[20][0]],[v[11][0],v[21][0]]]);
-    else if(c.t==='LWPOLYLINE'&&v[10]){const q=v[10].map((x,k)=>[x,v[20][k]]);if((v[70]?.[0]|0)&1)q.push(q[0]);L.push(q)}
-    else if((c.t==='CIRCLE'||c.t==='ARC')&&v[10]){const[x,y,R]=[v[10][0],v[20][0],v[40][0]];let a0=0,a1=360;if(c.t==='ARC'){a0=v[50][0];a1=v[51][0];if(a1<a0)a1+=360}
-      const q=[];for(let k=0;k<=48;k++){const a=(a0+(a1-a0)*k/48)*Math.PI/180;q.push([x+R*Math.cos(a),y+R*Math.sin(a)])}L.push(q)}
-    else if(c.t==='POINT'&&v[10])L.push([[v[10][0],v[20][0]],[v[10][0],v[20][0]]]);
-    else if(c.t==='POLYLINE'){poly={q:[],cl:(v[70]?.[0]|0)&1}}
-    else if(c.t==='VERTEX'&&poly&&v[10])poly.q.push([v[10][0],v[20][0]]);
-    else if(c.t==='SEQEND'&&poly){if(poly.cl&&poly.q.length)poly.q.push(poly.q[0]);L.push(poly.q);poly=null}};
-  for(const[c,val]of g){if(c===0){flush();if(val==='SECTION')continue;if(val==='ENDSEC'){inE=false;continue}if(inE)cur={t:val,v:{}};continue}
-    if(c===2&&val==='ENTITIES'){inE=true;continue}if(cur&&[10,20,11,21,40,50,51,70].includes(c))(cur.v[c]=cur.v[c]||[]).push(+val)}
-  flush();return{L:L.filter(l=>l.length&&l.every(q=>isFinite(q[0])&&isFinite(q[1])))}}
-$('dxf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{dxf=parseDxf(await f.text());save('dxf',dxf);
-  $('dxfInfo').textContent=`${f.name}: 선 ${dxf.L.length}개를 불러왔습니다.`;fit()}catch(err){toast('DXF를 읽지 못했습니다')}e.target.value=''};
-$('dxfClr').onclick=()=>{dxf=null;save('dxf',null);draw()};
+/* DXF: 큰 도면(수십 MB)도 읽도록 한 줄씩 훑음. 선(LINE·LWPOLYLINE·POLYLINE·원·호·점)과 글자(TEXT·MTEXT)만. 블록(INSERT)·해치·치수는 건너뜀 */
+function parseDxf(txt){const L=[],X=[];let p=0,n=txt.length,inE=false,cur=null,poly=null;
+  const rd=()=>{let e=txt.indexOf('\n',p);if(e<0)e=n;let v=txt.slice(p,e);p=e+1;if(v.endsWith('\r'))v=v.slice(0,-1);return v};
+  const flush=()=>{if(!cur)return;const c=cur,v=c.v;cur=null;const f=k=>v[k]?v[k][0]:undefined;
+    if(c.t==='LINE'&&v[10]&&v[11])L.push([[f(10),f(20)],[f(11),f(21)]]);
+    else if(c.t==='LWPOLYLINE'&&v[10]){const q=v[10].map((x,k)=>[x,v[20][k]]);if((f(70)|0)&1)q.push(q[0]);L.push(q)}
+    else if((c.t==='CIRCLE'||c.t==='ARC')&&v[10]){const x=f(10),y=f(20),R=f(40);let a0=0,a1=360;if(c.t==='ARC'){a0=f(50);a1=f(51);if(a1<a0)a1+=360}
+      const m=Math.max(8,Math.min(48,Math.round((a1-a0)/7.5))),q=[];for(let k=0;k<=m;k++){const a=(a0+(a1-a0)*k/m)*Math.PI/180;q.push([x+R*Math.cos(a),y+R*Math.sin(a)])}L.push(q)}
+    else if(c.t==='POINT'&&v[10])L.push([[f(10),f(20)],[f(10),f(20)]]);
+    else if(c.t==='POLYLINE'){poly={q:[],cl:(f(70)|0)&1}}
+    else if(c.t==='VERTEX'&&poly&&v[10])poly.q.push([f(10),f(20)]);
+    else if(c.t==='SEQEND'&&poly){if(poly.cl&&poly.q.length)poly.q.push(poly.q[0]);L.push(poly.q);poly=null}
+    else if((c.t==='TEXT'||c.t==='MTEXT')&&v[10]&&c.s){let t=c.s;if(c.t==='MTEXT')t=t.replace(/\\P/g,' ').replace(/\\[A-Za-z][^;\\]*;/g,'').replace(/[{}]/g,'');t=t.trim();
+      if(t)X.push([f(10),f(20),f(40)||1,c.t==='TEXT'?(f(50)||0):0,t])}};
+  const keep={10:1,20:1,11:1,21:1,40:1,50:1,51:1,70:1};
+  while(p<n){const c=+rd(),val=rd();
+    if(c===0){flush();if(val==='ENDSEC'){if(inE)break;continue}if(inE)cur={t:val,v:{},s:''};continue}
+    if(!inE){if(c===2&&val.trim()==='ENTITIES')inE=true;continue}
+    if(!cur)continue;
+    if(keep[c])(cur.v[c]=cur.v[c]||[]).push(+val);else if(c===1||c===3)cur.s+=val}
+  flush();
+  const ok=l=>l.length&&l.every(q=>isFinite(q[0])&&isFinite(q[1]));
+  const Ls=L.filter(ok).map(l=>{let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(const q of l){if(q[0]<a)a=q[0];if(q[0]>b)b=q[0];if(q[1]<c)c=q[1];if(q[1]>d)d=q[1]}return{q:l,bb:[a,c,b,d]}});
+  return{L:Ls,X:X.filter(t=>isFinite(t[0])&&isFinite(t[1])),v:2}}
+/* 도면은 IndexedDB에 저장 (localStorage는 5MB 한도라 큰 도면이 안 들어감) */
+const DB={open(){return new Promise((r,j)=>{const q=indexedDB.open('gpsui',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)})},
+  async put(k,v){const d=await this.open();return new Promise((r,j)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>r();t.onerror=()=>j(t.error)})},
+  async get(k){const d=await this.open();return new Promise((r,j)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)})}};
+function dxfUpgrade(d){if(!d||d.v===2)return d;return parseLegacy(d)}
+function parseLegacy(d){return{L:(d.L||[]).map(l=>{let a=Infinity,b=-Infinity,c=Infinity,e=-Infinity;for(const q of l){a=Math.min(a,q[0]);b=Math.max(b,q[0]);c=Math.min(c,q[1]);e=Math.max(e,q[1])}return{q:l,bb:[a,c,b,e]}}),X:[],v:2}}
+function dxfInfoText(name){if(!dxf)return;$('dxfInfo').textContent=`${name||cfg.dxfName||'도면'}: 선 ${dxf.L.length.toLocaleString()}개 · 글자 ${dxf.X.length.toLocaleString()}개 (블록·해치·치수는 표시 안 함)`}
+if(dxf){dxf=dxfUpgrade(dxf);try{localStorage.removeItem('gpsui.dxf')}catch{}DB.put('dxf',dxf).catch(()=>{})}
+else DB.get('dxf').then(d=>{if(d){dxf=dxfUpgrade(d);dxfInfoText();draw()}}).catch(()=>{});
+$('dxf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  $('dxfInfo').textContent=`${f.name} 읽는 중… (${(f.size/1048576).toFixed(1)} MB, 큰 도면은 10~30초 걸릴 수 있습니다)`;await new Promise(r=>setTimeout(r,50));
+  try{const b=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(b);if(/\$DWGCODEPAGE\s*\r?\n\s*3\s*\r?\n\s*ANSI_949/.test(t.slice(0,20000))&&!/\$ACADVER\s*\r?\n\s*1\s*\r?\n\s*AC10(2[1-9]|3)/.test(t.slice(0,4000))){try{t=new TextDecoder('euc-kr').decode(b)}catch{}}
+    const d=parseDxf(t);t=null;if(!d.L.length&&!d.X.length)return toast('도면에서 선을 찾지 못했습니다 (DWG는 DXF로 저장해서 넣어주세요)');
+    dxf=d;cfg.dxfName=f.name;save('cfg',cfg);dxfInfoText(f.name);fit();
+    try{await DB.put('dxf',dxf)}catch(err){toast('도면이 너무 커서 저장은 못 했습니다. 이번에만 보입니다')}}
+  catch(err){$('dxfInfo').textContent='DXF를 읽지 못했습니다';toast('DXF를 읽지 못했습니다')}};
+$('dxfClr').onclick=()=>{dxf=null;DB.put('dxf',null).catch(()=>{});try{localStorage.removeItem('gpsui.dxf')}catch{}$('dxfInfo').textContent='도면을 지웠습니다';draw()};
 
 /* ── 화면 꺼짐 방지 ── */
 let wl=null;async function keepAwake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch{}}
