@@ -288,7 +288,7 @@ document.querySelectorAll('.pad button').forEach(b=>b.onclick=()=>{if(!simPos)re
   pos={...simPos};lastFix=Date.now();update()});
 setInterval(()=>{if(sim&&simPos){pos={...simPos,N:simPos.N+(Math.random()-.5)*.006,E:simPos.E+(Math.random()-.5)*.006};lastFix=Date.now();update()}else tick()},1000);
 function tick(){if(!pos){$('age').textContent='';return}const s=(Date.now()-lastFix)/1000;$('age').textContent=s<1.5?'':Math.round(s)+'초 전';
-  if(sim)setChip('시뮬레이션','sim');else if(s>10)setChip('갱신 없음','bad');else setChip(pos.acc<=0.05?'정밀 수신':pos.acc<=1?'수신 중':'저정밀',pos.acc<=0.05?'ok':'warn')}
+  if(sim)setChip('시뮬레이션','sim');else if(s>10)setChip('갱신 없음','bad');else setChip(pos.acc<=0.05?'정밀 수신':pos.acc<=1?'수신 중':'태블릿 자체 위치 (SurPad 아님)',pos.acc<=0.05?'ok':'warn')}
 
 /* ── 화면 갱신 ── */
 function update(){
@@ -438,6 +438,10 @@ function parseDxf(txt){const r=txt.split(/\r?\n/),L=[];let i=0,inE=false,cur=nul
 $('dxf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{dxf=parseDxf(await f.text());save('dxf',dxf);
   $('dxfInfo').textContent=`${f.name}: 선 ${dxf.L.length}개를 불러왔습니다.`;fit()}catch(err){toast('DXF를 읽지 못했습니다')}e.target.value=''};
 $('dxfClr').onclick=()=>{dxf=null;save('dxf',null);draw()};
+
+/* ── 화면 꺼짐 방지 ── */
+let wl=null;async function keepAwake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch{}}
+document.addEventListener('visibilitychange',keepAwake);document.addEventListener('pointerdown',keepAwake);keepAwake();
 
 /* ── 시작 ── */
 renderRecent();
