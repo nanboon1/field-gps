@@ -489,7 +489,7 @@ const cv=$('map'),cx=cv.getContext('2d');let view=null,W=0,H=0;
 function resize(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);draw()}
 new ResizeObserver(resize).observe($('mapwrap'));
 const sp=(E,N)=>[W/2+(E-view.E)*view.s,H/2-(N-view.N)*view.s];
-function fit(){const pts=[...T,...P];if(pos)pts.push(pos);if(dxf&&!T.length&&!P.length&&!pos&&dxf.L.length){let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(const l of dxf.L){a=Math.min(a,l.bb[0]);c=Math.min(c,l.bb[1]);b=Math.max(b,l.bb[2]);d=Math.max(d,l.bb[3])}pts.push({E:a,N:c},{E:b,N:d})}
+function fit(){const pts=[...T,...P];if(pos)pts.push(pos);if(dxf&&!T.length&&!P.length&&!pos&&dxf.L.length){const xs=dxf.L.map(l=>l.bb[0]).sort((a,b)=>a-b),ys=dxf.L.map(l=>l.bb[1]).sort((a,b)=>a-b),q=(A,f)=>A[Math.floor((A.length-1)*f)];pts.push({E:q(xs,.02),N:q(ys,.02)},{E:q(xs,.98),N:q(ys,.98)})}
   if(!pts.length){view={E:198053,N:551862,s:2};return draw()}
   let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(const p of pts){a=Math.min(a,p.E);b=Math.max(b,p.E);c=Math.min(c,p.N);d=Math.max(d,p.N)}
   view={E:(a+b)/2,N:(c+d)/2,s:Math.min(400,Math.min((W-80)/Math.max(b-a,1),(H-80)/Math.max(d-c,1)))};draw()}
@@ -529,37 +529,52 @@ function tap(x,y){const pop=$('pop');let best=null,bd=28;
   if(a)a.onclick=()=>{addTarget('D'+(T.length+1),best.N,best.E,null);cfg.ti=T.length-1;save('cfg',cfg);pop.style.display='none';update();show('stake')}}
 
 /* ── DXF 읽기 (LINE, LWPOLYLINE, POLYLINE, CIRCLE, ARC, POINT) ── */
-/* DXF: 큰 도면(수십 MB)도 읽도록 한 줄씩 훑음. 선(LINE·LWPOLYLINE·POLYLINE·원·호·점)과 글자(TEXT·MTEXT)만. 블록(INSERT)·해치·치수는 건너뜀 */
-function parseDxf(txt){const L=[],X=[];let p=0,n=txt.length,inE=false,cur=null,poly=null;
+/* DXF: 큰 도면(수십 MB)도 한 줄씩 훑음. 선(LINE·LWPOLYLINE·POLYLINE·원·호·점), 글자(TEXT·MTEXT·ATTRIB), 블록(INSERT: 맨홀·배수설비 기호·BT번호 등)을 펼쳐 그림. 해치·치수는 건너뜀 */
+function parseDxf(txt){let p=0,n=txt.length,sec='',cur=null,poly=null,blk=null;
+  const B={},top={L:[],X:[],I:[]};let tgt=top;
   const rd=()=>{let e=txt.indexOf('\n',p);if(e<0)e=n;let v=txt.slice(p,e);p=e+1;if(v.endsWith('\r'))v=v.slice(0,-1);return v};
-  const flush=()=>{if(!cur)return;const c=cur,v=c.v;cur=null;const f=k=>v[k]?v[k][0]:undefined;
+  const mt=t=>t.replace(/\\P/g,' ').replace(/\\[A-Za-z][^;\\]*;/g,'').replace(/[{}]/g,'').trim();
+  const flush=()=>{if(!cur)return;const c=cur,v=c.v;cur=null;const f=k=>v[k]?v[k][0]:undefined,L=tgt.L,X=tgt.X;
     if(c.t==='LINE'&&v[10]&&v[11])L.push([[f(10),f(20)],[f(11),f(21)]]);
     else if(c.t==='LWPOLYLINE'&&v[10]){const q=v[10].map((x,k)=>[x,v[20][k]]);if((f(70)|0)&1)q.push(q[0]);L.push(q)}
     else if((c.t==='CIRCLE'||c.t==='ARC')&&v[10]){const x=f(10),y=f(20),R=f(40);let a0=0,a1=360;if(c.t==='ARC'){a0=f(50);a1=f(51);if(a1<a0)a1+=360}
-      const m=Math.max(8,Math.min(48,Math.round((a1-a0)/7.5))),q=[];for(let k=0;k<=m;k++){const a=(a0+(a1-a0)*k/m)*Math.PI/180;q.push([x+R*Math.cos(a),y+R*Math.sin(a)])}L.push(q)}
+      const m=Math.max(8,Math.min(36,Math.round((a1-a0)/10))),q=[];for(let k=0;k<=m;k++){const a=(a0+(a1-a0)*k/m)*Math.PI/180;q.push([x+R*Math.cos(a),y+R*Math.sin(a)])}L.push(q)}
     else if(c.t==='POINT'&&v[10])L.push([[f(10),f(20)],[f(10),f(20)]]);
     else if(c.t==='POLYLINE'){poly={q:[],cl:(f(70)|0)&1}}
     else if(c.t==='VERTEX'&&poly&&v[10])poly.q.push([f(10),f(20)]);
     else if(c.t==='SEQEND'&&poly){if(poly.cl&&poly.q.length)poly.q.push(poly.q[0]);L.push(poly.q);poly=null}
-    else if((c.t==='TEXT'||c.t==='MTEXT')&&v[10]&&c.s){let t=c.s;if(c.t==='MTEXT')t=t.replace(/\\P/g,' ').replace(/\\[A-Za-z][^;\\]*;/g,'').replace(/[{}]/g,'');t=t.trim();
-      if(t)X.push([f(10),f(20),f(40)||1,c.t==='TEXT'?(f(50)||0):0,t])}};
-  const keep={10:1,20:1,11:1,21:1,40:1,50:1,51:1,70:1};
+    else if((c.t==='TEXT'||c.t==='MTEXT'||c.t==='ATTRIB')&&v[10]&&c.s){const t=c.t==='MTEXT'?mt(c.s):c.s.trim();if(t&&!((f(70)|0)&1))X.push([f(10),f(20),f(40)||1,c.t==='MTEXT'?0:(f(50)||0),t])}
+    else if(c.t==='INSERT'&&c.nm&&v[10])tgt.I.push([c.nm,f(10),f(20),f(41)??1,f(42)??(f(41)??1),f(50)||0])};
+  const keep={10:1,20:1,11:1,21:1,40:1,41:1,42:1,50:1,51:1,70:1};
   while(p<n){const c=+rd(),val=rd();
-    if(c===0){flush();if(val==='ENDSEC'){if(inE)break;continue}if(inE)cur={t:val,v:{},s:''};continue}
-    if(!inE){if(c===2&&val.trim()==='ENTITIES')inE=true;continue}
+    if(c===0){flush();
+      if(val==='SECTION'){sec='?';continue}if(val==='ENDSEC'){if(sec==='ENTITIES')break;sec='';continue}
+      if(sec==='BLOCKS'){if(val==='BLOCK'){blk={L:[],X:[],I:[],bx:0,by:0,nm:''};tgt=blk;cur={t:'#BLOCK',v:{},s:''};continue}
+        if(val==='ENDBLK'){if(blk&&blk.nm)B[blk.nm]=blk;blk=null;tgt=top;continue}}
+      if(sec==='ENTITIES'||(sec==='BLOCKS'&&blk))cur={t:val,v:{},s:'',nm:''};continue}
+    if(sec==='?'){if(c===2)sec=val.trim();continue}
     if(!cur)continue;
-    if(keep[c])(cur.v[c]=cur.v[c]||[]).push(+val);else if(c===1||c===3)cur.s+=val}
+    if(cur.t==='#BLOCK'){if(c===2)blk.nm=val;else if(c===10)blk.bx=+val;else if(c===20)blk.by=+val;continue}
+    if(c===2&&cur.t==='INSERT')cur.nm=val;
+    else if(keep[c])(cur.v[c]=cur.v[c]||[]).push(+val);else if(c===1||c===3)cur.s+=val}
   flush();
+  /* 블록 펼치기 (중첩은 3단계까지) */
+  const L=top.L,X=top.X;
+  const put=(b,tf,d)=>{const{bx,by}=b,[ox,oy,sx,sy,co,si]=tf;const T=(x,y)=>{const u=(x-bx)*sx,w=(y-by)*sy;return[ox+u*co-w*si,oy+u*si+w*co]};
+    for(const l of b.L)L.push(l.map(q=>T(q[0],q[1])));
+    for(const t of b.X){const[x,y]=T(t[0],t[1]);X.push([x,y,t[2]*Math.abs(sy),t[3]+Math.atan2(si,co)*180/Math.PI,t[4]])}
+    if(d<3)for(const i of b.I){const c=B[i[0]];if(!c)continue;const[x,y]=T(i[1],i[2]),r=(i[5]*Math.PI/180),a=Math.atan2(si,co)+r;put(c,[x,y,sx*i[3],sy*i[4],Math.cos(a),Math.sin(a)],d+1)}};
+  for(const i of top.I){const b=B[i[0]];if(!b)continue;const r=i[5]*Math.PI/180;put(b,[i[1],i[2],i[3],i[4],Math.cos(r),Math.sin(r)],1)}
   const ok=l=>l.length&&l.every(q=>isFinite(q[0])&&isFinite(q[1]));
   const Ls=L.filter(ok).map(l=>{let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(const q of l){if(q[0]<a)a=q[0];if(q[0]>b)b=q[0];if(q[1]<c)c=q[1];if(q[1]>d)d=q[1]}return{q:l,bb:[a,c,b,d]}});
-  return{L:Ls,X:X.filter(t=>isFinite(t[0])&&isFinite(t[1])),v:2}}
+  return{L:Ls,X:X.filter(t=>isFinite(t[0])&&isFinite(t[1])),v:2,nI:top.I.length}}
 /* 도면은 IndexedDB에 저장 (localStorage는 5MB 한도라 큰 도면이 안 들어감) */
 const DB={open(){return new Promise((r,j)=>{const q=indexedDB.open('gpsui',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)})},
   async put(k,v){const d=await this.open();return new Promise((r,j)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>r();t.onerror=()=>j(t.error)})},
   async get(k){const d=await this.open();return new Promise((r,j)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)})}};
 function dxfUpgrade(d){if(!d||d.v===2)return d;return parseLegacy(d)}
 function parseLegacy(d){return{L:(d.L||[]).map(l=>{let a=Infinity,b=-Infinity,c=Infinity,e=-Infinity;for(const q of l){a=Math.min(a,q[0]);b=Math.max(b,q[0]);c=Math.min(c,q[1]);e=Math.max(e,q[1])}return{q:l,bb:[a,c,b,e]}}),X:[],v:2}}
-function dxfInfoText(name){if(!dxf)return;$('dxfInfo').textContent=`${name||cfg.dxfName||'도면'}: 선 ${dxf.L.length.toLocaleString()}개 · 글자 ${dxf.X.length.toLocaleString()}개 (블록·해치·치수는 표시 안 함)`}
+function dxfInfoText(name){if(!dxf)return;$('dxfInfo').textContent=`${name||cfg.dxfName||'도면'}: 선 ${dxf.L.length.toLocaleString()}개 · 글자 ${dxf.X.length.toLocaleString()}개 (해치·치수는 표시 안 함)`}
 if(dxf){dxf=dxfUpgrade(dxf);try{localStorage.removeItem('gpsui.dxf')}catch{}DB.put('dxf',dxf).catch(()=>{})}
 else DB.get('dxf').then(d=>{if(d){dxf=dxfUpgrade(d);dxfInfoText();draw()}}).catch(()=>{});
 $('dxf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
