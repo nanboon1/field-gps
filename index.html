@@ -335,7 +335,7 @@ function tick(){if(!pos){$('age').textContent='';return}const s=(Date.now()-last
 function update(){
   tick();$('cx').textContent=pos?f3(pos.N):'–';$('cy').textContent=pos?f3(pos.E):'–';$('cz').textContent=pos&&pos.Z!=null?f3(pos.Z):'–';
   $('acc').textContent=pos?'정확도 ±'+(pos.acc<1?(pos.acc*100).toFixed(1)+' cm':pos.acc.toFixed(1)+' m'):'정확도 –';
-  renderStake();if(!$('t-map').hidden)draw();if(cfg.mode==='bs'&&!$('t-survey').hidden&&pos&&cfg.bsSite){const L=bsPts(),l=L[L.length-1];$('bsDist').textContent=l?'마지막 점('+l.name+')에서 '+Math.hypot(pos.N-l.N,pos.E-l.E).toFixed(2)+' m':''}
+  renderStake();if(!$('t-map').hidden)draw();if(cfg.mode==='bs'&&!$('t-survey').hidden)bsDistUpd();
 }
 function renderStake(){
   if(cfg.ti>=T.length)cfg.ti=Math.max(0,T.length-1);
@@ -437,13 +437,14 @@ $('mode').onchange=()=>{cfg.mode=$('mode').value;save('cfg',cfg);applyMode();toa
 const bsPts=()=>P.filter(p=>p.site&&p.site===cfg.bsSite);
 function bsName(k){const pre=(cfg.bsPre||'')+KP[k],re=new RegExp('^'+pre.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\d+)$');
   let m=0;for(const p of bsPts()){const r=String(p.name).match(re);if(r)m=Math.max(m,+r[1])}return pre+(m+1)}
+function bsDistUpd(){const L=bsPts(),o=L.filter(p=>p.kind==='O').pop(),l=o||L[L.length-1];$('bsDist').textContent=l&&pos?(o?'오수받이('+l.name+')':'마지막 점('+l.name+')')+'에서 '+Math.hypot(pos.N-l.N,pos.E-l.E).toFixed(2)+' m':''}
 function renderBs(){
   $('bsSite').value=cfg.bsSite||'';$('bsPre').value=cfg.bsPre||'';
   const sites=[...new Set(P.filter(p=>p.site).map(p=>p.site))];$('bsSites').innerHTML=sites.map(s=>`<option value="${esc(s)}">`).join('');
   document.querySelectorAll('#bsKind button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===cfg.bsKind));
   const L=bsPts();
   $('bsNext').textContent=cfg.bsSite?bsName(cfg.bsKind):'관리번호 먼저';
-  const last=L[L.length-1];$('bsDist').textContent=last&&pos?'마지막 점('+last.name+')에서 '+Math.hypot(pos.N-last.N,pos.E-last.E).toFixed(2)+' m':'';
+  bsDistUpd();
   $('bsRec').disabled=!cfg.bsSite;$('bsCount').textContent=L.length?L.length+'점':'';
   const anyUnsent=L.some(p=>!p.sent);
   $('bsList').innerHTML=L.length?L.map(p=>{const i=P.indexOf(p);const ck=i in bsChk?bsChk[i]:(anyUnsent?!p.sent:true);
