@@ -163,7 +163,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
     <div id="bsMode" hidden>
       <div class="card">
         <div class="bs-site">
-          <div><label for="bsSite">관리번호</label><input id="bsSite" list="bsSites" placeholder="예: BT-12" autocomplete="off"><datalist id="bsSites"></datalist></div>
+          <div><label for="bsSite">관리번호</label><input id="bsSite" list="bsSites" placeholder="번호만 (예: 12 → BT-12)" autocomplete="off"><datalist id="bsSites"></datalist></div>
           <div><label for="bsPre">점 이름 앞</label><input id="bsPre" value="BT" autocomplete="off"></div>
         </div>
         <div class="bs-kind" id="bsKind">
@@ -448,7 +448,7 @@ function renderBs(){
   const anyUnsent=L.some(p=>!p.sent);
   $('bsList').innerHTML=L.length?L.map(p=>{const i=P.indexOf(p);const ck=i in bsChk?bsChk[i]:(anyUnsent?!p.sent:true);
     return `<li><div><div class="nm"><input type="checkbox" data-ck="${i}" ${ck?'checked':''} aria-label="${esc(p.name)} 보내기">${'<span class="kc '+p.kind+'">'+KN[p.kind]+'</span>'}${esc(p.name)} ${p.sent?'<span class="sent">✓ 보냄</span>':''}</div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t.slice(11,16))}</div></div><div class="row" style="flex-wrap:nowrap"><button data-re="${i}">다시</button><button data-dl="${i}" aria-label="삭제">✕</button></div></li>`}).reverse().join(''):'<li class="empty">관리번호를 넣고 오수받이부터 찍으세요</li>'}
-$('bsSite').onchange=()=>{cfg.bsSite=$('bsSite').value.trim();bsChk={};save('cfg',cfg);renderBs()};
+$('bsSite').onchange=()=>{let v=$('bsSite').value.trim();if(/^\d+$/.test(v))v=(cfg.bsPre||'BT')+'-'+v;cfg.bsSite=v;bsChk={};save('cfg',cfg);renderBs()};
 $('bsPre').onchange=()=>{cfg.bsPre=$('bsPre').value.trim();save('cfg',cfg);renderBs()};
 $('bsKind').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.bsKind=b.dataset.k;save('cfg',cfg);renderBs()};
 async function bsOk(){if(sim||!pos||pos.acc<=0.05)return true;return ask(`지금 정확도가 ±${pos.acc<1?(pos.acc*100).toFixed(1)+' cm':pos.acc.toFixed(1)+' m'} 입니다 (Fixed 아님). 그래도 기록할까요?`)}
