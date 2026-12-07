@@ -121,11 +121,6 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
     <p class="small" id="gpsMsg" style="margin:6px 0 10px"></p>
     <div class="row"><button class="pri" id="simOn">시뮬레이션으로 써보기</button><button id="retry">다시 시도</button></div>
   </div>
-  <div class="card" id="bridgeCard">
-    <b>SurPad 브릿지 앱</b>
-    <p class="small" style="margin:6px 0 10px">SurPad 좌표를 이 앱으로 넘겨주는 도우미 앱입니다. 눌러서 받은 뒤 설치하세요.</p>
-    <a href="apk/surpad-bridge.apk" download style="display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:12px;background:var(--acc);color:#fff;font-weight:800;text-decoration:none;font-size:18px">브릿지 앱 받기 (APK)</a>
-  </div>
 
   <!-- 측설 -->
   <section id="t-stake">
@@ -223,6 +218,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
         <div style="grid-column:1/-1"><label for="epsg">좌표계 (SurPad 작업 좌표계와 같게)</label><select id="epsg"><option value="5185">서부원점 EPSG:5185 (125°)</option><option value="5186">중부원점 EPSG:5186 (127°)</option><option value="5187">동부원점 EPSG:5187 (129°)</option><option value="5188">동해원점 EPSG:5188 (131°)</option></select></div>
       </div>
       <div class="row" style="margin-top:10px"><button id="simTog">시뮬레이션 켜기</button><button id="wipe" style="color:var(--bad)">모든 데이터 지우기</button></div>
+      <div style="margin-top:10px"><a href="apk/surpad-bridge.apk" download style="display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;border:2px solid var(--line);color:var(--ink);font-weight:800;text-decoration:none">SurPad 브릿지 앱 받기 (업데이트용)</a></div>
       <p class="small">좌표 변환: WGS84 위경도 → GRS80 TM (위 좌표계, 원점 위도 38°, 가산 X 600,000 / Y 200,000). 데이터는 이 기기 브라우저에만 저장되니 작업 끝에 꼭 내보내세요.</p>
     </div>
   </section>
