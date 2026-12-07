@@ -178,7 +178,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
       <label class="dark" style="flex:1"><span style="display:block;border:2px solid var(--line);border-radius:12px;min-height:48px;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--ink);background:var(--card)">DXF 도면 불러오기</span><input type="file" id="dxf" accept=".dxf" hidden></label>
       <button id="dxfClr">도면 지우기</button>
     </div>
-    <p class="small" id="dxfInfo">도면은 EPSG:5186 좌표(X=동, Y=북)로 그려진 DXF를 가정합니다. 목표점이나 도면 꼭짓점을 누르면 측설할 수 있습니다.</p>
+    <p class="small" id="dxfInfo">도면은 설정의 좌표계와 같은 좌표(X=동, Y=북)로 그려진 DXF여야 합니다. 목표점이나 도면 꼭짓점을 누르면 측설할 수 있습니다.</p>
   </section>
 
   <!-- 데이터 -->
@@ -188,13 +188,13 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
       <div class="grid2">
         <div><label for="aN">점명</label><input id="aN" placeholder="S1"></div>
         <div><label for="aZ">Z (선택)</label><input id="aZ" inputmode="decimal"></div>
-        <div><label for="aX">X (북)</label><input id="aX" inputmode="decimal" placeholder="551862.300"></div>
-        <div><label for="aY">Y (동)</label><input id="aY" inputmode="decimal" placeholder="198053.640"></div>
+        <div><label for="aX">X (북)</label><input id="aX" inputmode="decimal" placeholder="268380.120"></div>
+        <div><label for="aY">Y (동)</label><input id="aY" inputmode="decimal" placeholder="107018.540"></div>
       </div>
       <div class="row" style="margin-top:8px"><button class="pri" id="addT">목표점 추가</button><button id="hereT">현위치로 채우기</button></div>
       <details style="margin-top:10px"><summary style="min-height:44px;display:flex;align-items:center;font-weight:700">CSV로 한꺼번에 넣기</summary>
         <p class="small">한 줄에 <b>점명, X(북), Y(동), Z</b> 순서. 쉼표·탭·공백 구분, 머리글 줄은 건너뜁니다.</p>
-        <textarea id="csvIn" placeholder="S1,551862.300,198053.640,25.10&#10;S2,551870.000,198060.000"></textarea>
+        <textarea id="csvIn" placeholder="S1,268380.120,107018.540,10.80&#10;S2,268385.000,107025.000"></textarea>
         <div class="row" style="margin-top:8px"><button id="csvAdd">붙여넣은 내용 추가</button>
           <label style="flex:1"><span style="border:2px solid var(--line);border-radius:12px;min-height:48px;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--ink);background:var(--card)">CSV 파일 열기</span><input type="file" id="csvFile" accept=".csv,.txt" hidden></label></div>
       </details>
