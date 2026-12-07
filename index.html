@@ -73,6 +73,7 @@ h2{font-size:20px;margin:0 0 10px;line-height:1.2}
 .bs-kind button small{display:block;font-size:13px;font-weight:600;opacity:.75}
 .bs-kind button[data-k=O]{font-size:22px}
 .bs-kind button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#bsBrk{white-space:nowrap;padding:0 8px;display:flex;align-items:center;justify-content:center;gap:6px;line-height:1.15}#bsBrk .ico{width:26px;height:26px;flex:none}
 #bsBrk[aria-pressed=true]{border-style:solid;border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--card))}
 .brk{color:var(--acc);font-weight:800;font-size:12px}
 .bs-next{text-align:center;margin-top:10px}.bs-next b{display:block;font-size:40px;line-height:1.1}
@@ -176,9 +177,9 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
         <div class="bs-next small">다음 점 이름<b class="num" id="bsNext">–</b><span id="bsDist"></span></div>
       </div>
       <button class="pri rec" id="bsRec">기록</button>
-      <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:8px;margin-top:12px">
-        <button id="bsBrk" aria-pressed="false" style="min-height:64px;font-size:18px;border-style:dashed">✂ 새 가닥</button>
-        <button class="dark" id="bsSend" style="min-height:64px;font-size:20px">보내기 (카톡·문자)</button>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px">
+        <button id="bsBrk" aria-pressed="false" style="min-height:64px;font-size:18px;border-style:dashed">추가 라인</button>
+        <button class="dark" id="bsSend" style="min-height:64px;font-size:18px;white-space:nowrap;padding:0 8px">보내기 (카톡·문자)</button>
       </div>
       <div class="card" style="margin-top:12px">
         <h2>이 관리번호의 점 <span class="small num" id="bsCount"></span></h2>
@@ -450,13 +451,13 @@ function renderBs(){
   const L=bsPts();
   $('bsNext').textContent=cfg.bsSite?bsName(cfg.bsKind):'관리번호 먼저';
   bsDistUpd();
-  $('bsRec').disabled=!cfg.bsSite;$('bsBrk').setAttribute('aria-pressed',!!cfg.bsBrkNext);$('bsBrk').textContent=cfg.bsBrkNext?'✂ 다음 점부터 새 가닥':'✂ 새 가닥';$('bsCount').textContent=L.length?L.length+'점':'';
+  $('bsRec').disabled=!cfg.bsSite;$('bsBrk').setAttribute('aria-pressed',!!cfg.bsBrkNext);$('bsBrk').innerHTML='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M3 12h7l5-6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="3" cy="12" r="2.6" fill="currentColor"/><path d="M18 13v8M14 17h8" stroke="var(--acc)" stroke-width="2.8" stroke-linecap="round"/></svg>'+(cfg.bsBrkNext?'<span>추가 라인<small style="display:block;font-size:12px;color:var(--acc)">다음 점부터 적용</small></span>':'추가 라인');$('bsCount').textContent=L.length?L.length+'점':'';
   const anyUnsent=L.some(p=>!p.sent);
   $('bsList').innerHTML=L.length?L.map(p=>{const i=P.indexOf(p);const ck=i in bsChk?bsChk[i]:(anyUnsent?!p.sent:true);
-    return `<li><div><div class="nm"><input type="checkbox" data-ck="${i}" ${ck?'checked':''} aria-label="${esc(p.name)} 보내기">${'<span class="kc '+p.kind+'">'+KN[p.kind]+'</span>'}${p.brk?'<span class="brk">✂ </span>':''}${esc(p.name)} ${p.sent?'<span class="sent">✓ 보냄</span>':''}</div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t.slice(11,16))}</div></div><div class="row" style="flex-wrap:nowrap"><button data-re="${i}">다시</button><button data-dl="${i}" aria-label="삭제">✕</button></div></li>`}).reverse().join(''):'<li class="empty">관리번호를 넣고 오수받이부터 찍으세요</li>'}
+    return `<li><div><div class="nm"><input type="checkbox" data-ck="${i}" ${ck?'checked':''} aria-label="${esc(p.name)} 보내기">${'<span class="kc '+p.kind+'">'+KN[p.kind]+'</span>'}${p.brk?'<span class="brk">┣ 추가 라인 </span>':''}${esc(p.name)} ${p.sent?'<span class="sent">✓ 보냄</span>':''}</div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t.slice(11,16))}</div></div><div class="row" style="flex-wrap:nowrap"><button data-re="${i}">다시</button><button data-dl="${i}" aria-label="삭제">✕</button></div></li>`}).reverse().join(''):'<li class="empty">관리번호를 넣고 오수받이부터 찍으세요</li>'}
 $('bsSite').onchange=()=>{cfg.bsBrkNext=false;let v=$('bsSite').value.trim();if(/^\d+$/.test(v))v=(cfg.bsPre||'BT')+'-'+v;cfg.bsSite=v;bsChk={};save('cfg',cfg);renderBs()};
 $('bsPre').onchange=()=>{cfg.bsPre=$('bsPre').value.trim();save('cfg',cfg);renderBs()};
-$('bsBrk').onclick=()=>{cfg.bsBrkNext=!cfg.bsBrkNext;save('cfg',cfg);renderBs();if(cfg.bsBrkNext)toast('다음에 찍는 점부터 새 가닥으로 나뉩니다')};
+$('bsBrk').onclick=()=>{cfg.bsBrkNext=!cfg.bsBrkNext;save('cfg',cfg);renderBs();if(cfg.bsBrkNext)toast('다음에 찍는 점부터 추가 라인으로 나뉩니다')};
 $('bsKind').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.bsKind=b.dataset.k;save('cfg',cfg);renderBs()};
 async function bsOk(){if(sim||!pos||pos.acc<=0.05)return true;return ask(`지금 정확도가 ±${pos.acc<1?(pos.acc*100).toFixed(1)+' cm':pos.acc.toFixed(1)+' m'} 입니다 (Fixed 아님). 그래도 기록할까요?`)}
 $('bsRec').onclick=async()=>{if(!cfg.bsSite)return toast('관리번호를 먼저 넣으세요');if(!pos)return toast('위치가 없습니다');if(!await bsOk())return;
