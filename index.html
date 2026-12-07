@@ -293,7 +293,7 @@ document.querySelectorAll('.pad button').forEach(b=>b.onclick=()=>{if(!simPos)re
   pos={...simPos};lastFix=Date.now();update()});
 setInterval(()=>{if(sim&&simPos){pos={...simPos,N:simPos.N+(Math.random()-.5)*.006,E:simPos.E+(Math.random()-.5)*.006};lastFix=Date.now();update()}else tick()},1000);
 function tick(){if(!pos){$('age').textContent='';return}const s=(Date.now()-lastFix)/1000;$('age').textContent=s<1.5?'':Math.round(s)+'초 전';
-  if(sim)setChip('시뮬레이션','sim');else if(s>10)setChip('갱신 없음','bad');else setChip(pos.acc<=0.05?'정밀 수신':pos.acc<=1?'수신 중':'태블릿 자체 위치 (SurPad 아님)',pos.acc<=0.05?'ok':'warn')}
+  if(sim)setChip('시뮬레이션','sim');else if(s>10)setChip('갱신 없음','bad');else setChip(pos.acc<=0.05?'정밀 수신':pos.acc<=1?'Float 수준':'저정밀 (Fixed 아님)',pos.acc<=0.05?'ok':'warn')}
 
 /* ── 화면 갱신 ── */
 function update(){
