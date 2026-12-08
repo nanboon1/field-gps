@@ -64,6 +64,12 @@ h2{font-size:20px;margin:0 0 10px;line-height:1.2}
 .list{list-style:none;margin:0;padding:0}
 .list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .list li:first-child{border-top:0}
+.psel{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;margin-top:12px;padding-top:10px;border-top:2px solid var(--line)}
+.pall{display:flex;align-items:center;gap:8px;font-weight:800;min-height:52px;padding:0 6px;cursor:pointer}
+.psel input,.list li.pk input{width:26px;height:26px;accent-color:var(--bad);flex:none}
+.pdel{min-height:52px;font-size:17px;font-weight:800;color:var(--bad);border-color:var(--bad)}
+.pdel:not(:disabled){background:var(--bad);color:#fff}.pdel:disabled{opacity:.45}
+.list li.pk{grid-template-columns:auto minmax(0,1fr);cursor:pointer}.list li.pk.on{background:color-mix(in srgb,var(--bad) 10%,transparent)}
 .list .nm{font-weight:800}.list .cd{font-size:13px;color:var(--mute)}
 .list button{min-height:44px;padding:0 12px;white-space:nowrap}.list .num{white-space:normal}
 .list li.sel{background:color-mix(in srgb,var(--acc) 12%,transparent);border-radius:8px;padding-inline:6px}
@@ -109,7 +115,7 @@ h2{font-size:20px;margin:0 0 10px;line-height:1.2}
 .savedfx .nm{font-size:34px;font-weight:900;margin-top:6px;font-variant-numeric:tabular-nums;word-break:break-all}
 .savedfx small{display:block;font-size:20px;font-weight:800;opacity:.95}
 .rec.okfx{background:var(--ok,#14a44d)!important;border-color:var(--ok,#14a44d)!important;color:#fff!important}
-.modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+.modal{position:fixed;top:0;left:0;right:0;bottom:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
 .modal .card{max-width:420px;width:100%}
 textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
 @media(min-width:720px){.nav{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)}.comp{grid-column:1;grid-row:1/3;max-height:none}.dist{grid-column:2/4}}
@@ -262,7 +268,11 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
         <button id="cpCsv">CSV 복사</button>
         <button id="cpScr">.scr 복사</button>
       </div>
-      <ul class="list" id="pList" style="margin-top:10px"></ul>
+      <div class="psel" id="pSelBar">
+        <label class="pall"><input type="checkbox" id="pAll"> 전체 선택</label>
+        <button id="pDel" class="pdel" disabled>선택한 점 지우기</button>
+      </div>
+      <ul class="list" id="pList" style="margin-top:4px"></ul>
     </div>
     <div class="card">
       <h2>설정</h2>
@@ -274,7 +284,8 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
         <div style="grid-column:1/-1"><label for="mode">작업 모드 (측량 탭 화면)</label><select id="mode"><option value="gen">일반 측량</option><option value="bs">배수설비 (오수받이 · K · W)</option></select></div>
         <div style="grid-column:1/-1"><label for="epsg">좌표계 (SurPad 작업 좌표계와 같게)</label><select id="epsg"><option value="5185">서부원점 EPSG:5185 (125°)</option><option value="5186">중부원점 EPSG:5186 (127°)</option><option value="5187">동부원점 EPSG:5187 (129°)</option><option value="5188">동해원점 EPSG:5188 (131°)</option></select></div>
       </div>
-      <div class="row" style="margin-top:10px"><button id="simTog">시뮬레이션 켜기</button><button id="wipe" style="color:var(--bad)">모든 데이터 지우기</button></div>
+      <div class="row" style="margin-top:10px"><button id="simTog">시뮬레이션 켜기</button><button id="wipe" style="color:var(--bad)">초기화</button></div>
+      <p class="small" style="margin:6px 0 0">초기화: 기록한 점·목표점·도면을 전부 지우고 처음 상태로. 설정(좌표계·소리 등)은 그대로 남습니다.</p>
       <div style="margin-top:10px"><a href="apk/surpad-bridge.apk" download style="display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;border:2px solid var(--line);color:var(--ink);font-weight:800;text-decoration:none">SurPad 브릿지 앱 받기 (업데이트용)</a></div>
       <p class="small">좌표 변환: WGS84 위경도 → GRS80 TM (위 좌표계, 원점 위도 38°, 가산 X 600,000 / Y 200,000). 데이터는 이 기기 브라우저에만 저장되니 작업 끝에 꼭 내보내세요.</p>
     </div>
@@ -289,7 +300,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
 </nav>
 <div class="toast" id="toast"></div>
 <div class="savedfx" id="savedFx" role="status" aria-live="assertive"><b>✓</b><div class="nm" id="savedNm"></div><small id="savedSub">저장됨</small></div>
-<div class="modal" id="modal"><div class="card"><p id="mMsg" style="font-weight:700;font-size:18px"></p><textarea id="mTxt" hidden readonly></textarea><div class="row" style="margin-top:10px"><button id="mNo">취소</button><button class="pri" id="mYes">확인</button></div></div></div>
+<div class="modal" id="modal"><div class="card"><p id="mMsg" style="font-weight:700;font-size:18px;white-space:pre-line"></p><textarea id="mTxt" hidden readonly></textarea><div class="row" style="margin-top:10px"><button id="mNo">취소</button><button class="pri" id="mYes">확인</button></div></div></div>
 
 <script>
 {
@@ -311,6 +322,9 @@ return(lat,lon)=>{const L0=Lz(),X0=xy(38*d,L0,L0)[0],[x,y]=xy(lat*d,lon*d,L0);re
 /* ── 저장 ── */
 const load=(k,v)=>{try{const s=localStorage.getItem('gpsui.'+k);return s?JSON.parse(s):v}catch{return v}};
 const save=(k,v)=>{try{localStorage.setItem('gpsui.'+k,JSON.stringify(v))}catch{toast('저장 공간이 부족합니다')}};
+const pSel=new Set();
+/* 숨은 오류를 화면에 보여줌 (현장에서 버튼이 안 먹을 때 원인 찾기용) */
+addEventListener('error',e=>{try{toast('오류: '+(e.message||'알 수 없음'))}catch{}});addEventListener('unhandledrejection',e=>{try{toast('오류: '+((e.reason&&e.reason.message)||e.reason))}catch{}});
 let T=load('targets',[]),P=load('points',[]),cfg=load('cfg',{ti:0,tol:0.03,txh:0.5,avg:5,sim:false}),dxf=load('dxf',null);
 if(!cfg.epsg)cfg.epsg=5187;
 let lastPrecise=0,pos=null,lastFix=0,sim=false,simPos=null,watchId=null,wasIn=false;
@@ -324,7 +338,7 @@ $('mYes').onclick=()=>{$('modal').style.display='none';r(true)};$('mNo').onclick
 /* ── 탭 ── */
 const tabs=[...document.querySelectorAll('.tabs button')];
 function show(t){tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
-for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='t-'+t;if(t==='map')requestAnimationFrame(()=>{resize();if(!view)fit()});if(t==='data')renderData()}
+for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='t-'+t;if(t==='map')requestAnimationFrame(()=>{resize();if(!view)fit()});if(t==='data')renderData();if(t==='survey')renderBs()}
 tabs.forEach(b=>b.onclick=()=>show(b.dataset.t));
 
 /* ── 위치 수신 ── */
@@ -424,14 +438,19 @@ function renderRecent(){const r=P.slice(-6).reverse();$('recent').innerHTML=r.le
 /* ── 데이터 ── */
 function renderData(){
   $('tList').innerHTML=T.length?T.map((t,i)=>`<li class="${i===cfg.ti?'sel':''}"><div><div class="nm">${esc(t.name)}${t.done?' ✓':''}</div><div class="num small">X ${f3(t.N)} · Y ${f3(t.E)}${t.Z!=null?' · Z '+f3(t.Z):''}</div></div><div class="row" style="flex-wrap:nowrap"><button data-go="${i}">측설</button><button data-dt="${i}" aria-label="삭제">✕</button></div></li>`).join(''):'<li class="empty">목표점이 없습니다</li>';
-  $('pCount').textContent=P.length+'점';
-  $('pList').innerHTML=P.length?P.slice().reverse().map((p,j)=>{const i=P.length-1-j;return`<li><div><div class="nm">${esc(p.name)} <span class="cd">${esc(p.code)}</span></div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t)}</div></div><button data-dp="${i}" aria-label="삭제">✕</button></li>`}).join(''):'<li class="empty">기록한 점이 없습니다</li>';
+  $('pCount').textContent=P.length+'점';pSelUi();
+  $('pList').innerHTML=P.length?P.slice().reverse().map((p,j)=>{const i=P.length-1-j;return`<li class="pk${pSel.has(i)?' on':''}" data-pk="${i}"><input type="checkbox" data-pk="${i}" ${pSel.has(i)?'checked':''} aria-label="${esc(p.name)} 선택"><div><div class="nm">${esc(p.name)} <span class="cd">${esc(p.code)}</span></div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t)}</div></div></li>`}).join(''):'<li class="empty">기록한 점이 없습니다</li>';
   $('tol').value=cfg.tol;$('txh').value=cfg.txh;$('epsg').value=cfg.epsg;$('mode').value=cfg.mode||'gen';$('avg2').value=cfg.avg||5;$('snd').value=cfg.snd===0?'0':'1';
 }
 $('tList').onclick=async e=>{const g=e.target.dataset.go,d=e.target.dataset.dt;
   if(g!=null){cfg.ti=+g;wasIn=false;save('cfg',cfg);show('stake');update()}
   if(d!=null&&await ask(`목표점 ${T[d].name}을(를) 삭제할까요?`)){T.splice(+d,1);save('targets',T);renderData();update()}};
-$('pList').onclick=async e=>{const d=e.target.dataset.dp;if(d!=null&&await ask(`${P[d].name}을(를) 삭제할까요?`)){P.splice(+d,1);save('points',P);renderData();renderRecent()}};
+/* 기록한 점: 체크해서 골라 지우기 (줄 아무 데나 눌러도 체크) */
+function pSelUi(){const n=pSel.size;$('pSelBar').hidden=!P.length;$('pDel').disabled=!n;$('pDel').textContent=n?`선택한 ${n}점 지우기`:'선택한 점 지우기';$('pAll').checked=!!P.length&&n===P.length}
+$('pList').onclick=e=>{const li=e.target.closest('[data-pk]');if(!li)return;const i=+li.dataset.pk;pSel.has(i)?pSel.delete(i):pSel.add(i);renderData()};
+$('pAll').onchange=()=>{pSel.clear();if($('pAll').checked)P.forEach((_,i)=>pSel.add(i));renderData()};
+$('pDel').onclick=async()=>{const L=[...pSel].sort((a,b)=>b-a);if(!L.length)return;const nm=L.slice().reverse().slice(0,5).map(i=>P[i].name).join(', ')+(L.length>5?` 외 ${L.length-5}점`:'');
+  if(!await ask(`${L.length}점을 지웁니다.\n${nm}\n되돌릴 수 없습니다.`))return;L.forEach(i=>P.splice(i,1));pSel.clear();save('points',P);renderData();renderRecent();renderBs();toast(L.length+'점 지움')};
 const num=s=>{const v=parseFloat(String(s).replace(/,/g,''));return isFinite(v)?v:null};
 function addTarget(name,N,E,Z){T.push({name:name||'S'+(T.length+1),N,E,Z:Z??null});save('targets',T)}
 $('addT').onclick=()=>{const N=num($('aX').value),E=num($('aY').value);if(N==null||E==null)return toast('X, Y를 숫자로 입력하세요');
@@ -448,7 +467,7 @@ $('epsg').onchange=()=>{cfg.epsg=+$('epsg').value;save('cfg',cfg);$('epsgLbl').t
 $('epsgLbl').textContent='EPSG:'+cfg.epsg;
 $('txh').onchange=()=>{cfg.txh=num($('txh').value)||0.5;save('cfg',cfg)};
 $('simTog').onclick=()=>setSim(!sim);$('simOn').onclick=()=>setSim(true);$('retry').onclick=startGps;
-$('wipe').onclick=async()=>{if(await ask('목표점, 기록한 점, 도면을 모두 지웁니다. 되돌릴 수 없습니다.')){T=[];P=[];dxf=null;['targets','points'].forEach(k=>save(k,[]));try{localStorage.removeItem('gpsui.dxf')}catch{}DB.put('dxf',null).catch(()=>{});renderData();renderRecent();update()}};
+$('wipe').onclick=async()=>{if(await ask('초기화합니다. 기록한 점, 목표점, 도면이 모두 지워집니다. 설정은 남습니다. 되돌릴 수 없습니다.')){T=[];P=[];dxf=null;pSel.clear();['targets','points'].forEach(k=>save(k,[]));try{localStorage.removeItem('gpsui.dxf')}catch{}DB.put('dxf',null).catch(()=>{});renderData();renderRecent();renderBs();update()}};
 
 /* ── 내보내기 ── */
 const stamp=()=>new Date().toLocaleString('sv-SE').slice(0,16).replace(/[-: ]/g,'');
@@ -499,7 +518,8 @@ $('bsRec').onclick=async()=>{if(!cfg.bsSite)return toast('관리번호를 먼저
   const k=cfg.bsKind,p=await measure(+cfg.avg||5,$('bsRec'));if(!p)return;
   addPoint({...p,name:bsName(k),code:KN[k],site:cfg.bsSite,kind:k,brk:!!cfg.bsBrkNext&&bsPts().length>0});cfg.bsBrkNext=false;save('cfg',cfg);
   if(k==='O'){cfg.bsKind='K';save('cfg',cfg)}renderBs()};
-$('bsList').onclick=async e=>{const t=e.target,c=t.dataset.ck,r=t.dataset.re,d=t.dataset.dl;
+$('bsList').onclick=async e=>{const t=e.target.closest('input,button')||e.target,c=t.dataset.ck,r=t.dataset.re,d=t.dataset.dl;
+  if((r!=null&&!P[+r])||(d!=null&&!P[+d])){renderBs();return toast('목록을 새로 고쳤습니다. 다시 눌러주세요')}
   if(c!=null){bsChk[c]=t.checked;return}
   if(r!=null){const q=P[+r];if(!await ask(`${q.name} 자리를 다시 찍습니다. 이름은 그대로, 좌표만 바뀝니다.`))return;if(!await bsOk())return;
     const p=await measure(+cfg.avg||5,t);if(!p)return;Object.assign(q,{N:+p.N.toFixed(4),E:+p.E.toFixed(4),Z:p.Z==null?null:+p.Z.toFixed(4),acc:p.acc,n:p.n,t:new Date().toLocaleString('sv-SE'),sent:false});
