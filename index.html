@@ -111,6 +111,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
 <header class="top" id="top">
   <div class="st">
     <span class="chip" id="chip">대기 중</span>
+    <span class="chip" id="imu" hidden>IMU</span>
     <span class="num" id="acc">정확도 –</span>
     <span class="num small" style="color:#a9aeb6" id="age"></span>
     <span style="flex:1"></span>
@@ -327,6 +328,10 @@ function startGps(){
   {enableHighAccuracy:true,maximumAge:0,timeout:15000});
 }
 function gpsFail(m){if(sim||pos&&Date.now()-lastFix<10000)return;$('gpsMsg').textContent=m;$('gpsNote').hidden=false;setChip('위치 없음','bad')}
+/* IMU(기울기 보정) 표시: 설치용 앱에서만 SurPad 신호로 알 수 있음 */
+function setImu(o,a){const e=$('imu');if(o==null||o<0){e.hidden=true;return}e.hidden=false;
+  if(o>0&&a!==0){e.textContent='IMU 켜짐';e.className='chip ok'}else if(o>0){e.textContent='IMU 켜짐·준비 안 됨';e.className='chip warn'}else{e.textContent='IMU 꺼짐';e.className='chip bad'}}
+window.onSpImu=setImu;setInterval(()=>{if(window.SP_IMU&&Date.now()-SP_IMU.at>10000)setImu(null)},2000);
 function setChip(t,c){const e=$('chip');e.textContent=t;e.className='chip '+(c||'')}
 function setSim(on){sim=on;cfg.sim=on;save('cfg',cfg);document.body.classList.toggle('sim',on);$('top').classList.toggle('sim',on);
   $('simTog').textContent=on?'시뮬레이션 끄기':'시뮬레이션 켜기';
