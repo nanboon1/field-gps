@@ -196,7 +196,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
         <div><label for="pCode">코드</label><input id="pCode" placeholder="예: 경계, 맨홀" autocomplete="off"></div>
       </div>
       <div style="margin-top:8px"><label for="avg">평균 횟수</label>
-        <select id="avg"><option value="1">1회 (즉시)</option><option value="5" selected>5회 평균</option><option value="10">10회 평균</option><option value="30">30회 평균</option></select></div>
+        <select id="avg"><option value="1">1회 (즉시)</option><option value="2">2회</option><option value="5" selected>5회 평균</option><option value="10">10회 평균</option><option value="30">30회 평균</option></select></div>
     </div>
     <button class="pri rec" id="rec">측점 기록</button>
     <div class="card" style="margin-top:12px">
@@ -259,6 +259,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
       <div class="grid2">
         <div><label for="tol">측설 허용오차</label><select id="tol"><option value="0.01">1 cm</option><option value="0.02">2 cm</option><option value="0.03" selected>3 cm</option><option value="0.05">5 cm</option><option value="0.1">10 cm</option></select></div>
         <div><label for="txh">.scr 글자 높이 (m)</label><input id="txh" inputmode="decimal" value="0.5"></div>
+        <div style="grid-column:1/-1"><label for="avg2">점 저장할 때 평균 횟수 (1초에 1회)</label><select id="avg2"><option value="1">1회 (즉시)</option><option value="2">2회 (SurPad 기본과 같음)</option><option value="5">5회</option><option value="10">10회</option><option value="30">30회</option></select></div>
         <div style="grid-column:1/-1"><label for="mode">작업 모드 (측량 탭 화면)</label><select id="mode"><option value="gen">일반 측량</option><option value="bs">배수설비 (오수받이 · K · W)</option></select></div>
         <div style="grid-column:1/-1"><label for="epsg">좌표계 (SurPad 작업 좌표계와 같게)</label><select id="epsg"><option value="5185">서부원점 EPSG:5185 (125°)</option><option value="5186">중부원점 EPSG:5186 (127°)</option><option value="5187">동부원점 EPSG:5187 (129°)</option><option value="5188">동해원점 EPSG:5188 (131°)</option></select></div>
       </div>
@@ -386,7 +387,8 @@ function addPoint(p){P.push({...(p.site?{site:p.site,kind:p.kind,...(p.brk?{brk:
   save('points',P);if(navigator.vibrate)try{navigator.vibrate(80)}catch{}toast(`${p.name} 저장 완료`);renderRecent()}
 function nextName(s){const m=String(s).match(/^(.*?)(\d+)$/);return m?m[1]+String(+m[2]+1).padStart(m[2].length,'0'):s+'1'}
 $('pName').value=load('pname','P1');$('avg').value=cfg.avg;
-$('avg').onchange=()=>{cfg.avg=+$('avg').value;save('cfg',cfg)};
+$('avg').onchange=()=>{cfg.avg=+$('avg').value;save('cfg',cfg);$('avg2').value=cfg.avg};
+$('avg2').onchange=()=>{cfg.avg=+$('avg2').value;save('cfg',cfg);$('avg').value=cfg.avg;toast('평균 '+cfg.avg+'회로 저장합니다')};
 $('rec').onclick=async()=>{const name=$('pName').value.trim()||'P';const p=await measure(+$('avg').value);if(!p)return;
   addPoint({...p,name,code:$('pCode').value.trim()});$('pName').value=nextName(name);save('pname',$('pName').value)};
 function renderRecent(){const r=P.slice(-6).reverse();$('recent').innerHTML=r.length?r.map(p=>`<li><div><div class="nm">${esc(p.name)} <span class="cd">${esc(p.code)}</span></div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''}</div></div><span class="small num">${esc(p.t.slice(11,16))}</span></li>`).join(''):'<li class="empty">아직 기록한 점이 없습니다</li>'}
@@ -396,7 +398,7 @@ function renderData(){
   $('tList').innerHTML=T.length?T.map((t,i)=>`<li class="${i===cfg.ti?'sel':''}"><div><div class="nm">${esc(t.name)}${t.done?' ✓':''}</div><div class="num small">X ${f3(t.N)} · Y ${f3(t.E)}${t.Z!=null?' · Z '+f3(t.Z):''}</div></div><div class="row" style="flex-wrap:nowrap"><button data-go="${i}">측설</button><button data-dt="${i}" aria-label="삭제">✕</button></div></li>`).join(''):'<li class="empty">목표점이 없습니다</li>';
   $('pCount').textContent=P.length+'점';
   $('pList').innerHTML=P.length?P.slice().reverse().map((p,j)=>{const i=P.length-1-j;return`<li><div><div class="nm">${esc(p.name)} <span class="cd">${esc(p.code)}</span></div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t)}</div></div><button data-dp="${i}" aria-label="삭제">✕</button></li>`}).join(''):'<li class="empty">기록한 점이 없습니다</li>';
-  $('tol').value=cfg.tol;$('txh').value=cfg.txh;$('epsg').value=cfg.epsg;$('mode').value=cfg.mode||'gen';
+  $('tol').value=cfg.tol;$('txh').value=cfg.txh;$('epsg').value=cfg.epsg;$('mode').value=cfg.mode||'gen';$('avg2').value=cfg.avg||5;
 }
 $('tList').onclick=async e=>{const g=e.target.dataset.go,d=e.target.dataset.dt;
   if(g!=null){cfg.ti=+g;wasIn=false;save('cfg',cfg);show('stake');update()}
