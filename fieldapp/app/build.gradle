@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'kr.fieldgps.app'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'kr.fieldgps.app'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        fixed { storeFile file('fieldapp.keystore'); storePassword 'fieldgps'; keyAlias 'fieldapp'; keyPassword 'fieldgps' }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.fixed }
+        debug { signingConfig signingConfigs.fixed }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+// 웹 앱 화면(index.html)은 저장소 맨 위의 것을 그대로 앱 안에 넣는다
+tasks.register('copyWeb', Copy) {
+    from(rootProject.file('../index.html'))
+    into(file('src/main/assets'))
+}
+preBuild.dependsOn copyWeb
