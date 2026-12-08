@@ -34,7 +34,10 @@
       r.onload=function(){var s=String(r.result);A.saveFile(n||'file',b.type||'application/octet-stream',s.slice(s.indexOf(',')+1))};
       r.readAsDataURL(b);return}
     return ac.call(this)};
-  /* 5) 브릿지 앱 받기 버튼은 앱에서는 필요 없음 */
+  /* 5) 진동·소리 → 앱 기능 (WebView는 진동을 무시함) */
+  try{Object.defineProperty(navigator,'vibrate',{value:function(p){try{A.vibrate(String([].concat(p)))}catch(e){}return true},configurable:true})}catch(e){}
+  window.fieldBeep=function(){try{A.beep();return true}catch(e){return false}};
+  /* 6) 브릿지 앱 받기 버튼은 앱에서는 필요 없음 */
   var st=document.createElement('style');st.textContent='a[href$="surpad-bridge.apk"]{display:none!important}';
   (document.head||document.documentElement).appendChild(st);
 })();

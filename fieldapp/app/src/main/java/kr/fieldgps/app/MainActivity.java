@@ -10,10 +10,14 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.WindowManager;
@@ -47,6 +51,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> pending;
     private boolean pageReady = false;
+    private ToneGenerator tone;
 
     private final BroadcastReceiver rx = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
@@ -64,6 +69,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        setVolumeControlStream(AudioManager.STREAM_MUSIC); // 음량 버튼 = 저장 소리 크기
         web = new WebView(this);
         setContentView(web);
         WebSettings s = web.getSettings();
@@ -185,6 +191,24 @@ public class MainActivity extends Activity {
                 cm.setPrimaryClip(ClipData.newPlainText("현장 GPS", text));
             });
         }
+        /** 점 저장 소리: 짧게 '삐빅' (미디어 음량을 따름) */
+        @JavascriptInterface public void beep() {
+            try {
+                if (tone == null) tone = new ToneGenerator(AudioManager.STREAM_MUSIC, 100);
+                tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 220);
+            } catch (Exception ignored) { }
+        }
+        /** 진동: "60,40,60" = 60ms 울림, 40ms 쉼, 60ms 울림 (진동 모터가 없는 태블릿은 아무 일도 없음) */
+        @JavascriptInterface public void vibrate(String pattern) {
+            try {
+                Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+                if (v == null || !v.hasVibrator()) return;
+                String[] a = pattern.split(",");
+                long[] t = new long[a.length + 1];
+                for (int i = 0; i < a.length; i++) t[i + 1] = Long.parseLong(a[i].trim());
+                v.vibrate(VibrationEffect.createWaveform(t, -1));
+            } catch (Exception ignored) { }
+        }
         @JavascriptInterface public String version() {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
         }
@@ -215,6 +239,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         try { unregisterReceiver(rx); } catch (Exception ignored) { }
+        if (tone != null) tone.release();
         if (web != null) web.destroy();
         super.onDestroy();
     }

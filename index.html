@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#14161a">
 <title>현장 측설 GPS</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
 <style>
 /* VOICE: 현장 장비 계기판. 짧고 단호한 문장, 숫자가 주인공.
@@ -100,11 +102,18 @@ h2{font-size:20px;margin:0 0 10px;line-height:1.2}
 .simrow select{width:auto;min-height:44px;background:#2a2e35;color:#fff;border-color:#444a53}
 .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
+/* 점 저장 확인: 화면 가운데 초록 카드 + 버튼 초록 깜빡임 */
+.savedfx{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.85);background:var(--ok,#14a44d);color:#fff;padding:22px 34px;border-radius:22px;text-align:center;z-index:10;opacity:0;pointer-events:none;box-shadow:0 12px 40px rgba(0,0,0,.35);transition:opacity .15s,transform .15s;min-width:min(78vw,320px)}
+.savedfx.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.savedfx b{display:block;font-size:46px;line-height:1}
+.savedfx .nm{font-size:34px;font-weight:900;margin-top:6px;font-variant-numeric:tabular-nums;word-break:break-all}
+.savedfx small{display:block;font-size:20px;font-weight:800;opacity:.95}
+.rec.okfx{background:var(--ok,#14a44d)!important;border-color:var(--ok,#14a44d)!important;color:#fff!important}
 .modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
 .modal .card{max-width:420px;width:100%}
 textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
 @media(min-width:720px){.nav{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)}.comp{grid-column:1;grid-row:1/3;max-height:none}.dist{grid-column:2/4}}
-@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(prefers-reduced-motion:reduce){.toast,.savedfx{transition:none}}
 </style>
 </head>
 <body>
@@ -261,6 +270,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
         <div><label for="tol">측설 허용오차</label><select id="tol"><option value="0.01">1 cm</option><option value="0.02">2 cm</option><option value="0.03" selected>3 cm</option><option value="0.05">5 cm</option><option value="0.1">10 cm</option></select></div>
         <div><label for="txh">.scr 글자 높이 (m)</label><input id="txh" inputmode="decimal" value="0.5"></div>
         <div style="grid-column:1/-1"><label for="avg2">점 저장할 때 평균 횟수 (1초에 1회)</label><select id="avg2"><option value="1">1회 (즉시)</option><option value="2">2회 (SurPad 기본과 같음)</option><option value="5">5회</option><option value="10">10회</option><option value="30">30회</option></select></div>
+        <div style="grid-column:1/-1"><label for="snd">점 저장할 때 소리</label><select id="snd"><option value="1">켜기 (삐빅)</option><option value="0">끄기</option></select></div>
         <div style="grid-column:1/-1"><label for="mode">작업 모드 (측량 탭 화면)</label><select id="mode"><option value="gen">일반 측량</option><option value="bs">배수설비 (오수받이 · K · W)</option></select></div>
         <div style="grid-column:1/-1"><label for="epsg">좌표계 (SurPad 작업 좌표계와 같게)</label><select id="epsg"><option value="5185">서부원점 EPSG:5185 (125°)</option><option value="5186">중부원점 EPSG:5186 (127°)</option><option value="5187">동부원점 EPSG:5187 (129°)</option><option value="5188">동해원점 EPSG:5188 (131°)</option></select></div>
       </div>
@@ -278,6 +288,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
   <button role="tab" data-t="data" aria-selected="false">데이터</button>
 </nav>
 <div class="toast" id="toast"></div>
+<div class="savedfx" id="savedFx" role="status" aria-live="assertive"><b>✓</b><div class="nm" id="savedNm"></div><small id="savedSub">저장됨</small></div>
 <div class="modal" id="modal"><div class="card"><p id="mMsg" style="font-weight:700;font-size:18px"></p><textarea id="mTxt" hidden readonly></textarea><div class="row" style="margin-top:10px"><button id="mNo">취소</button><button class="pri" id="mYes">확인</button></div></div></div>
 
 <script>
@@ -389,10 +400,22 @@ function measure(n,btn){btn=btn||$('rec');return new Promise(res=>{if(!pos){toas
       const N=m('N'),E=m('E'),sd=n>1?Math.sqrt(s.reduce((a,b)=>a+(b.N-N)**2+(b.E-E)**2,0)/n):pos.acc;
       res({N,E,Z:s[0].Z==null?null:m('Z'),acc:n>1?sd:pos.acc,n})}},n>1?1000:0)})}
 function addPoint(p){P.push({...(p.site?{site:p.site,kind:p.kind,...(p.brk?{brk:true}:{})}:{}),name:p.name,code:p.code||'',N:+p.N.toFixed(4),E:+p.E.toFixed(4),Z:p.Z==null?null:+p.Z.toFixed(4),acc:p.acc,n:p.n,t:new Date().toLocaleString('sv-SE')});
-  save('points',P);if(navigator.vibrate)try{navigator.vibrate(80)}catch{}toast(`${p.name} 저장 완료`);renderRecent()}
+  save('points',P);savedFx(p.name);renderRecent()}
+/* 저장했다는 느낌: 소리(삐빅) + 진동 + 화면 가운데 초록 카드 + 버튼 초록 */
+let actx=null,sfT=0;
+function unlockSnd(){if(window.fieldBeep)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch{}}
+addEventListener('pointerdown',unlockSnd,true);
+function beep(){if(cfg.snd===0)return;if(window.fieldBeep&&fieldBeep())return;
+  try{unlockSnd();const t=actx.currentTime;[[1760,0],[2349,.13]].forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=f;
+    g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.35,t+d+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d+.1);o.connect(g).connect(actx.destination);o.start(t+d);o.stop(t+d+.12)})}catch{}}
+function savedFx(name,sub){beep();if(navigator.vibrate)try{navigator.vibrate([60,40,60])}catch{}
+  const e=$('savedFx');$('savedNm').textContent=name;$('savedSub').textContent=sub||'저장됨';e.classList.remove('on');void e.offsetWidth;e.classList.add('on');
+  document.querySelectorAll('.rec').forEach(b=>b.classList.add('okfx'));clearTimeout(sfT);
+  sfT=setTimeout(()=>{e.classList.remove('on');document.querySelectorAll('.rec').forEach(b=>b.classList.remove('okfx'))},1500)}
 function nextName(s){const m=String(s).match(/^(.*?)(\d+)$/);return m?m[1]+String(+m[2]+1).padStart(m[2].length,'0'):s+'1'}
 $('pName').value=load('pname','P1');$('avg').value=cfg.avg;
 $('avg').onchange=()=>{cfg.avg=+$('avg').value;save('cfg',cfg);$('avg2').value=cfg.avg};
+$('snd').onchange=()=>{cfg.snd=+$('snd').value;save('cfg',cfg);if(cfg.snd)beep()};
 $('avg2').onchange=()=>{cfg.avg=+$('avg2').value;save('cfg',cfg);$('avg').value=cfg.avg;toast('평균 '+cfg.avg+'회로 저장합니다')};
 $('rec').onclick=async()=>{const name=$('pName').value.trim()||'P';const p=await measure(+$('avg').value);if(!p)return;
   addPoint({...p,name,code:$('pCode').value.trim()});$('pName').value=nextName(name);save('pname',$('pName').value)};
@@ -403,7 +426,7 @@ function renderData(){
   $('tList').innerHTML=T.length?T.map((t,i)=>`<li class="${i===cfg.ti?'sel':''}"><div><div class="nm">${esc(t.name)}${t.done?' ✓':''}</div><div class="num small">X ${f3(t.N)} · Y ${f3(t.E)}${t.Z!=null?' · Z '+f3(t.Z):''}</div></div><div class="row" style="flex-wrap:nowrap"><button data-go="${i}">측설</button><button data-dt="${i}" aria-label="삭제">✕</button></div></li>`).join(''):'<li class="empty">목표점이 없습니다</li>';
   $('pCount').textContent=P.length+'점';
   $('pList').innerHTML=P.length?P.slice().reverse().map((p,j)=>{const i=P.length-1-j;return`<li><div><div class="nm">${esc(p.name)} <span class="cd">${esc(p.code)}</span></div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t)}</div></div><button data-dp="${i}" aria-label="삭제">✕</button></li>`}).join(''):'<li class="empty">기록한 점이 없습니다</li>';
-  $('tol').value=cfg.tol;$('txh').value=cfg.txh;$('epsg').value=cfg.epsg;$('mode').value=cfg.mode||'gen';$('avg2').value=cfg.avg||5;
+  $('tol').value=cfg.tol;$('txh').value=cfg.txh;$('epsg').value=cfg.epsg;$('mode').value=cfg.mode||'gen';$('avg2').value=cfg.avg||5;$('snd').value=cfg.snd===0?'0':'1';
 }
 $('tList').onclick=async e=>{const g=e.target.dataset.go,d=e.target.dataset.dt;
   if(g!=null){cfg.ti=+g;wasIn=false;save('cfg',cfg);show('stake');update()}
@@ -480,7 +503,7 @@ $('bsList').onclick=async e=>{const t=e.target,c=t.dataset.ck,r=t.dataset.re,d=t
   if(c!=null){bsChk[c]=t.checked;return}
   if(r!=null){const q=P[+r];if(!await ask(`${q.name} 자리를 다시 찍습니다. 이름은 그대로, 좌표만 바뀝니다.`))return;if(!await bsOk())return;
     const p=await measure(+cfg.avg||5,t);if(!p)return;Object.assign(q,{N:+p.N.toFixed(4),E:+p.E.toFixed(4),Z:p.Z==null?null:+p.Z.toFixed(4),acc:p.acc,n:p.n,t:new Date().toLocaleString('sv-SE'),sent:false});
-    delete bsChk[r];save('points',P);toast(q.name+' 다시 저장');renderBs()}
+    delete bsChk[r];save('points',P);savedFx(q.name,'다시 저장됨');renderBs()}
   if(d!=null&&await ask(`${P[d].name}을(를) 지울까요?`)){P.splice(+d,1);bsChk={};save('points',P);renderBs();renderRecent()}};
 function bsText(L){return `관리번호:${cfg.bsSite.replace(/\s+/g,'')} 날짜:${new Date().toLocaleDateString('sv-SE')}\n`+
   L.map((p,i)=>(p.brk&&i>0?'---\n':'')+[p.name,p.N.toFixed(3),p.E.toFixed(3),p.Z==null?'':p.Z.toFixed(3),p.code].filter(v=>v!=='').join('  ')).join('\n')}
