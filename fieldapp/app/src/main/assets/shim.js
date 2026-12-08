@@ -17,6 +17,8 @@
     getCurrentPosition:function(ok,err,o){if(last&&Date.now()-lastSp<3000)return ok(last);if(orig)orig.getCurrentPosition(ok,err,o);else if(err)err({code:2,message:'위치 없음'})}
   };
   try{Object.defineProperty(navigator,'geolocation',{value:geo,configurable:true})}catch(e){}
+  /* IMU(기울기 보정) 상태: -1 정보 없음, 0 꺼짐, 1 켜짐 */
+  window.__spImu=function(open,avail){window.SP_IMU={open:open,avail:avail,at:Date.now()};if(window.onSpImu)try{window.onSpImu(open,avail)}catch(e){}};
   /* 2) 공유 → 안드로이드 공유창 (카톡 등) */
   try{Object.defineProperty(navigator,'share',{value:function(d){A.share((d&&(d.text||d.url))||'');return Promise.resolve()},configurable:true})}catch(e){}
   /* 3) 복사 */

@@ -13,6 +13,8 @@ final class Parser {
     static final class Result {
         double lat = Double.NaN, lon = Double.NaN, alt = Double.NaN, hrms = Double.NaN, vrms = Double.NaN;
         String fix = ""; int sats = -1; int fixCode = -1;
+        /** IMU(기울기 보정): -1 = 정보 없음, 0 = 꺼짐/아님, 1 = 켜짐/됨 */
+        int openTilt = -1, tiltAvail = -1;
         String latKey = "", lonKey = "", altKey = "";
         boolean ok() { if (fixCode == 0) return false; return !Double.isNaN(lat) && !Double.isNaN(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && !(lat == 0 && lon == 0); }
         String fixLabel() {
@@ -58,6 +60,8 @@ final class Parser {
     }
 
     static Double num(Object v) {
+        if (v instanceof Boolean) return ((Boolean) v) ? 1.0 : 0.0;
+        if (v instanceof String && (((String) v).equalsIgnoreCase("true") || ((String) v).equalsIgnoreCase("false"))) return ((String) v).equalsIgnoreCase("true") ? 1.0 : 0.0;
         if (v instanceof Number) return ((Number) v).doubleValue();
         if (v instanceof String) { try { return Double.parseDouble(((String) v).trim()); } catch (Exception e) { return null; } }
         return null;
@@ -88,6 +92,9 @@ final class Parser {
         if (hr != null && hr > 0) r.hrms = hr;
         if (vr != null && vr > 0) r.vrms = vr;
         if (sl != null) r.sats = (int) Math.round(sl);
+        Double ot = get(m, "key_OpenTilt"), ta = get(m, "key_TiltAvailable");
+        if (ot != null) r.openTilt = ot > 0 ? 1 : 0;
+        if (ta != null) r.tiltAvail = ta > 0 ? 1 : 0;
         if (st != null) {
             int s = (int) Math.round(st);
             r.fix = s == 4 ? "Fixed" : s == 5 ? "Float" : s == 2 ? "DGPS" : s == 1 ? "Single" : s == 0 ? "없음(0)" : "상태" + s;

@@ -56,6 +56,7 @@ public class MainActivity extends Activity {
             String js = String.format(Locale.ROOT, "window.__spFix&&__spFix(%.10f,%.10f,%s,%.4f,'%s')",
                     r.lat, r.lon, Double.isNaN(r.alt) ? "null" : String.format(Locale.ROOT, "%.4f", r.alt),
                     r.accuracy(), r.fixLabel().replace("'", ""));
+            js += String.format(Locale.ROOT, ";window.__spImu&&__spImu(%d,%d)", r.openTilt, r.tiltAvail);
             web.evaluateJavascript(js, null);
         }
     };
