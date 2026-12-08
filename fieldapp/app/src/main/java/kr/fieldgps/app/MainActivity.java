@@ -179,6 +179,40 @@ public class MainActivity extends Activity {
                 toast("저장 실패: " + e.getMessage());
             }
         }
+        /** 다운로드/<폴더>/<이름> 에 저장. 같은 이름이 있으면 덮어쓴다 (관리번호별 파일 BT-110.csv 등) */
+        @JavascriptInterface public void saveFileIn(String dir, String name, String mime, String b64) {
+            byte[] data = Base64.decode(b64, Base64.DEFAULT);
+            String safe = name.replaceAll("[\\\\/:*?\"<>|]", "_");
+            String sub = dir.replaceAll("[\\\\/:*?\"<>|.]", "_");
+            String type = mime == null || mime.isEmpty() ? "application/octet-stream" : mime.split(";")[0];
+            try {
+                if (Build.VERSION.SDK_INT >= 29) {
+                    String rel = Environment.DIRECTORY_DOWNLOADS + "/" + sub + "/";
+                    Uri uri = null;
+                    try (android.database.Cursor c = getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                            new String[]{MediaStore.MediaColumns._ID},
+                            MediaStore.MediaColumns.RELATIVE_PATH + "=? AND " + MediaStore.MediaColumns.DISPLAY_NAME + "=?",
+                            new String[]{rel, safe}, null)) {
+                        if (c != null && c.moveToFirst())
+                            uri = android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0));
+                    }
+                    if (uri == null) {
+                        ContentValues cv = new ContentValues();
+                        cv.put(MediaStore.Downloads.DISPLAY_NAME, safe);
+                        cv.put(MediaStore.Downloads.MIME_TYPE, type);
+                        cv.put(MediaStore.Downloads.RELATIVE_PATH, rel);
+                        uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                    }
+                    try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) { out.write(data); }
+                } else {
+                    File d = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), sub);
+                    d.mkdirs();
+                    try (OutputStream out = new FileOutputStream(new File(d, safe))) { out.write(data); }
+                }
+            } catch (Exception e) {
+                toast("저장 실패: " + e.getMessage());
+            }
+        }
         @JavascriptInterface public void share(String text) {
             Intent i = new Intent(Intent.ACTION_SEND);
             i.setType("text/plain");

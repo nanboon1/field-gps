@@ -31,7 +31,7 @@
   HTMLAnchorElement.prototype.click=function(){
     var h=this.href,n=this.getAttribute('download');
     if(n!==null&&blobs[h]){var b=blobs[h],r=new FileReader();delete blobs[h];
-      r.onload=function(){var s=String(r.result);A.saveFile(n||'file',b.type||'application/octet-stream',s.slice(s.indexOf(',')+1))};
+      var dir=this.getAttribute('data-dir');r.onload=function(){var s=String(r.result),d=s.slice(s.indexOf(',')+1),m=b.type||'application/octet-stream';if(dir&&A.saveFileIn)A.saveFileIn(dir,n||'file',m,d);else A.saveFile(n||'file',m,d)};
       r.readAsDataURL(b);return}
     return ac.call(this)};
   /* 5) 진동·소리 → 앱 기능 (WebView는 진동을 무시함) */
