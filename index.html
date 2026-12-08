@@ -217,7 +217,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
       <div class="pop" id="pop"></div>
     </div>
     <div class="row" style="margin-top:10px">
-      <label class="dark" style="flex:1"><span style="display:block;border:2px solid var(--line);border-radius:12px;min-height:48px;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--ink);background:var(--card)">DXF 도면 불러오기</span><input type="file" id="dxf" accept=".dxf" hidden></label>
+      <label class="dark" style="flex:1"><span style="display:block;border:2px solid var(--line);border-radius:12px;min-height:48px;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--ink);background:var(--card)">DXF 도면 불러오기</span><input type="file" id="dxf" hidden></label>
       <button id="dxfClr">도면 지우기</button>
     </div>
     <p class="small" id="dxfInfo">도면은 설정의 좌표계와 같은 좌표(X=동, Y=북)로 그려진 DXF여야 합니다. 목표점이나 도면 꼭짓점을 누르면 측설할 수 있습니다.</p>
@@ -577,7 +577,7 @@ function parseLegacy(d){return{L:(d.L||[]).map(l=>{let a=Infinity,b=-Infinity,c=
 function dxfInfoText(name){if(!dxf)return;$('dxfInfo').textContent=`${name||cfg.dxfName||'도면'}: 선 ${dxf.L.length.toLocaleString()}개 · 글자 ${dxf.X.length.toLocaleString()}개 (해치·치수는 표시 안 함)`}
 if(dxf){dxf=dxfUpgrade(dxf);try{localStorage.removeItem('gpsui.dxf')}catch{}DB.put('dxf',dxf).catch(()=>{})}
 else DB.get('dxf').then(d=>{if(d){dxf=dxfUpgrade(d);dxfInfoText();draw()}}).catch(()=>{});
-$('dxf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+$('dxf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(/\.dwg$/i.test(f.name))return toast('DWG는 못 읽습니다. 캐드에서 DXF로 저장한 파일을 골라주세요');if(!/\.dxf$/i.test(f.name))return toast('.dxf 파일을 골라주세요');
   $('dxfInfo').textContent=`${f.name} 읽는 중… (${(f.size/1048576).toFixed(1)} MB, 큰 도면은 10~30초 걸릴 수 있습니다)`;await new Promise(r=>setTimeout(r,50));
   try{const b=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(b);if(/\$DWGCODEPAGE\s*\r?\n\s*3\s*\r?\n\s*ANSI_949/.test(t.slice(0,20000))&&!/\$ACADVER\s*\r?\n\s*1\s*\r?\n\s*AC10(2[1-9]|3)/.test(t.slice(0,4000))){try{t=new TextDecoder('euc-kr').decode(b)}catch{}}
     const d=parseDxf(t);t=null;if(!d.L.length&&!d.X.length)return toast('도면에서 선을 찾지 못했습니다 (DWG는 DXF로 저장해서 넣어주세요)');
