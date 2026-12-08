@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 현장 GPS 아이콘: 형광 주황 바탕 + 흰 위치 핀(가운데 검은 과녁) + 바닥 표시 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.55"
+        android:pathData="M38,82a16,4 0 1,0 32,0a16,4 0 1,0 -32,0z"/>
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M54,82L38.57,56.26A18,18 0 1,1 69.43,56.26Z"/>
+    <path android:fillColor="#14161A"
+        android:pathData="M45,47a9,9 0 1,0 18,0a9,9 0 1,0 -18,0z"/>
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M51,47a3,3 0 1,0 6,0a3,3 0 1,0 -6,0z"/>
+</vector>

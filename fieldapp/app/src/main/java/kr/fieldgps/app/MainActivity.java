@@ -10,10 +10,14 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.WindowManager;
@@ -47,6 +51,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> pending;
     private boolean pageReady = false;
+    private ToneGenerator tone;
 
     private final BroadcastReceiver rx = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
@@ -64,6 +69,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        setVolumeControlStream(AudioManager.STREAM_MUSIC); // 음량 버튼 = 저장 소리 크기
         web = new WebView(this);
         setContentView(web);
         WebSettings s = web.getSettings();
@@ -173,6 +179,40 @@ public class MainActivity extends Activity {
                 toast("저장 실패: " + e.getMessage());
             }
         }
+        /** 다운로드/<폴더>/<이름> 에 저장. 같은 이름이 있으면 덮어쓴다 (관리번호별 파일 BT-110.csv 등) */
+        @JavascriptInterface public void saveFileIn(String dir, String name, String mime, String b64) {
+            byte[] data = Base64.decode(b64, Base64.DEFAULT);
+            String safe = name.replaceAll("[\\\\/:*?\"<>|]", "_");
+            String sub = dir.replaceAll("[\\\\/:*?\"<>|.]", "_");
+            String type = mime == null || mime.isEmpty() ? "application/octet-stream" : mime.split(";")[0];
+            try {
+                if (Build.VERSION.SDK_INT >= 29) {
+                    String rel = Environment.DIRECTORY_DOWNLOADS + "/" + sub + "/";
+                    Uri uri = null;
+                    try (android.database.Cursor c = getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                            new String[]{MediaStore.MediaColumns._ID},
+                            MediaStore.MediaColumns.RELATIVE_PATH + "=? AND " + MediaStore.MediaColumns.DISPLAY_NAME + "=?",
+                            new String[]{rel, safe}, null)) {
+                        if (c != null && c.moveToFirst())
+                            uri = android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0));
+                    }
+                    if (uri == null) {
+                        ContentValues cv = new ContentValues();
+                        cv.put(MediaStore.Downloads.DISPLAY_NAME, safe);
+                        cv.put(MediaStore.Downloads.MIME_TYPE, type);
+                        cv.put(MediaStore.Downloads.RELATIVE_PATH, rel);
+                        uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                    }
+                    try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) { out.write(data); }
+                } else {
+                    File d = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), sub);
+                    d.mkdirs();
+                    try (OutputStream out = new FileOutputStream(new File(d, safe))) { out.write(data); }
+                }
+            } catch (Exception e) {
+                toast("저장 실패: " + e.getMessage());
+            }
+        }
         @JavascriptInterface public void share(String text) {
             Intent i = new Intent(Intent.ACTION_SEND);
             i.setType("text/plain");
@@ -184,6 +224,24 @@ public class MainActivity extends Activity {
                 ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                 cm.setPrimaryClip(ClipData.newPlainText("현장 GPS", text));
             });
+        }
+        /** 점 저장 소리: 짧게 '삐빅' (미디어 음량을 따름) */
+        @JavascriptInterface public void beep() {
+            try {
+                if (tone == null) tone = new ToneGenerator(AudioManager.STREAM_MUSIC, 100);
+                tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 220);
+            } catch (Exception ignored) { }
+        }
+        /** 진동: "60,40,60" = 60ms 울림, 40ms 쉼, 60ms 울림 (진동 모터가 없는 태블릿은 아무 일도 없음) */
+        @JavascriptInterface public void vibrate(String pattern) {
+            try {
+                Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+                if (v == null || !v.hasVibrator()) return;
+                String[] a = pattern.split(",");
+                long[] t = new long[a.length + 1];
+                for (int i = 0; i < a.length; i++) t[i + 1] = Long.parseLong(a[i].trim());
+                v.vibrate(VibrationEffect.createWaveform(t, -1));
+            } catch (Exception ignored) { }
         }
         @JavascriptInterface public String version() {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
@@ -215,6 +273,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         try { unregisterReceiver(rx); } catch (Exception ignored) { }
+        if (tone != null) tone.release();
         if (web != null) web.destroy();
         super.onDestroy();
     }
