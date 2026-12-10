@@ -3,10 +3,12 @@
   var A=window.FieldApp; if(!A)return;
   window.FIELD_APP=true;
   /* 1) 위치: SurPad 신호를 우선, 3초 이상 끊기면 태블릿 자체 GPS */
-  var orig=navigator.geolocation, W={}, nid=1, lastSp=0, last=null;
-  window.__spFix=function(lat,lon,alt,acc,fix){
+  var orig=navigator.geolocation, W={}, nid=1, lastSp=0, last=null, obs0=null, obsLive=false;
+  /* obs = SurPad 관측 시각(key_UTCTime). 값이 실제로 바뀌는 게 확인된 뒤에만 '같은 관측 다시 받음' 판별에 쓴다 */
+  window.__spFix=function(lat,lon,alt,acc,fix,obs){
+    obs=obs==null?'':String(obs);if(obs){if(obs0===null)obs0=obs;else if(obs!==obs0)obsLive=true}
     lastSp=Date.now();
-    last={coords:{latitude:lat,longitude:lon,altitude:(alt===null?null:alt),accuracy:acc,altitudeAccuracy:null,heading:null,speed:null},timestamp:lastSp,surpad:fix};
+    last={coords:{latitude:lat,longitude:lon,altitude:(alt===null?null:alt),accuracy:acc,altitudeAccuracy:null,heading:null,speed:null},timestamp:lastSp,surpad:fix,obs:obsLive?obs:''};
     for(var k in W){try{W[k].ok(last)}catch(e){}}
   };
   var geo={
