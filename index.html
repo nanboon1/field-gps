@@ -121,6 +121,7 @@ h2{font-size:20px;margin:0 0 10px;line-height:1.2}
 .toast.on{opacity:1}
 /* 점 저장 확인: 화면 가운데 초록 카드 + 버튼 초록 깜빡임 */
 .savedfx{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.85);background:var(--ok,#14a44d);color:#fff;padding:22px 34px;border-radius:22px;text-align:center;z-index:10;opacity:0;pointer-events:none;box-shadow:0 12px 40px rgba(0,0,0,.35);transition:opacity .15s,transform .15s;min-width:min(78vw,320px)}
+.savedfx.fail{background:#d12b2b}
 .savedfx.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .savedfx b{display:block;font-size:46px;line-height:1}
 .savedfx .nm{font-size:34px;font-weight:900;margin-top:6px;font-variant-numeric:tabular-nums;word-break:break-all}
@@ -332,18 +333,18 @@ return(lat,lon)=>{const L0=Lz(),X0=xy(38*d,L0,L0)[0],[x,y]=xy(lat*d,lon*d,L0);re
 
 /* ── 저장 ── */
 const load=(k,v)=>{try{const s=localStorage.getItem('gpsui.'+k);return s?JSON.parse(s):v}catch{return v}};
-const save=(k,v)=>{try{localStorage.setItem('gpsui.'+k,JSON.stringify(v))}catch{toast('저장 공간이 부족합니다')}};
+const save=(k,v,quiet)=>{try{localStorage.setItem('gpsui.'+k,JSON.stringify(v));return true}catch{if(!quiet)toast('저장 공간이 부족합니다');return false}};
 const pSel=new Set();
 /* 숨은 오류를 화면에 보여줌 (현장에서 버튼이 안 먹을 때 원인 찾기용) */
 addEventListener('error',e=>{try{toast('오류: '+(e.message||'알 수 없음'))}catch{}});addEventListener('unhandledrejection',e=>{try{toast('오류: '+((e.reason&&e.reason.message)||e.reason))}catch{}});
 let T=load('targets',[]),P=load('points',[]),cfg=load('cfg',{ti:0,tol:0.03,txh:0.5,avg:5,sim:false}),dxf=load('dxf',null);
 if(!cfg.epsg)cfg.epsg=5187;
-let lastPrecise=0,pos=null,lastFix=0,sim=false,simPos=null,watchId=null,wasIn=false;
+let fixSeq=0,lastPrecise=0,pos=null,lastFix=0,sim=false,simPos=null,watchId=null,wasIn=false;
 
 const toastEl=$('toast');let tt;
 function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),1800)}
-function ask(msg,txt){return new Promise(r=>{$('mMsg').textContent=msg;const ta=$('mTxt');ta.hidden=!txt;ta.value=txt||'';
-$('mNo').hidden=!!txt;$('mYes').textContent=txt?'닫기':'확인';$('modal').style.display='flex';
+function ask(msg,txt,yes,no){return new Promise(r=>{$('mMsg').textContent=msg;const ta=$('mTxt');ta.hidden=!txt;ta.value=txt||'';
+$('mNo').hidden=!!txt||no===false;$('mNo').textContent=no||'취소';$('mYes').textContent=yes||(txt?'닫기':'확인');$('modal').style.display='flex';
 $('mYes').onclick=()=>{$('modal').style.display='none';r(true)};$('mNo').onclick=()=>{$('modal').style.display='none';r(false)}})}
 
 /* ── 탭 ── */
@@ -359,7 +360,7 @@ function startGps(){
   if(watchId!=null)navigator.geolocation.clearWatch(watchId);
   watchId=navigator.geolocation.watchPosition(p=>{
     if(sim)return;const c=p.coords;if(c.accuracy>0.5&&Date.now()-lastPrecise<3000)return;if(c.accuracy<=0.1)lastPrecise=Date.now();const t=toTM(c.latitude,c.longitude);
-    pos={N:t.N,E:t.E,Z:c.altitude,acc:c.accuracy,lat:c.latitude,lon:c.longitude};lastFix=Date.now();$('gpsNote').hidden=true;update();
+    pos={N:t.N,E:t.E,Z:c.altitude,acc:c.accuracy,lat:c.latitude,lon:c.longitude,src:p.surpad!=null?'SurPad':(window.FIELD_APP?'Android 위치':'브라우저 위치'),fix:p.surpad&&p.surpad!=='?'?p.surpad:'',obs:p.obs||'',seq:++fixSeq,epsg:cfg.epsg};lastFix=Date.now();$('gpsNote').hidden=true;update();
   },e=>gpsFail(e.code===1?'위치 권한이 거부되었습니다. 브라우저 주소창의 자물쇠 → 권한에서 위치를 허용하세요. (Claude 미리보기 화면 안에서는 위치가 항상 막힙니다)':e.code===3?'응답 시간이 초과되었습니다. SurPad의 모의 위치가 켜져 있는지 확인하세요.':'위치를 찾을 수 없습니다: '+e.message),
   {enableHighAccuracy:true,maximumAge:0,timeout:15000});
 }
@@ -377,9 +378,9 @@ document.querySelectorAll('.pad button').forEach(b=>b.onclick=()=>{if(!simPos)re
   if(b.dataset.m==='c'){const t=T[cfg.ti];if(t){simPos.N=t.N+(Math.random()-.5)*.02;simPos.E=t.E+(Math.random()-.5)*.02}}
   else{const s=+$('step').value,[dn,de]=b.dataset.m.split(',').map(Number);simPos.N+=dn*s;simPos.E+=de*s}
   pos={...simPos};lastFix=Date.now();update()});
-setInterval(()=>{if(sim&&simPos){pos={...simPos,N:simPos.N+(Math.random()-.5)*.006,E:simPos.E+(Math.random()-.5)*.006};lastFix=Date.now();update()}else tick()},1000);
+setInterval(()=>{if(sim&&simPos){pos={...simPos,N:simPos.N+(Math.random()-.5)*.006,E:simPos.E+(Math.random()-.5)*.006,src:'시뮬레이션',fix:'Fixed',seq:++fixSeq,epsg:cfg.epsg};lastFix=Date.now();update()}else tick()},1000);
 function tick(){if(!pos){$('age').textContent='';return}const s=(Date.now()-lastFix)/1000;$('age').textContent=s<1.5?'':Math.round(s)+'초 전';
-  if(sim)setChip('시뮬레이션','sim');else if(s>10)setChip('갱신 없음','bad');else setChip(pos.acc<=0.05?'정밀 수신':pos.acc<=1?'Float 수준':'저정밀 (Fixed 아님)',pos.acc<=0.05?'ok':'warn')}
+  if(sim)setChip('시뮬레이션','sim');else if(s>10)setChip('갱신 없음','bad');else if(pos.src==='Android 위치')setChip('태블릿 GPS','bad');else if(pos.src==='SurPad'&&pos.fix)setChip(pos.fix==='Fixed'?'Fixed':pos.fix,pos.fix==='Fixed'?'ok':pos.fix==='Float'?'warn':'bad');else setChip(pos.acc<=0.05?'정밀 수신':pos.acc<=1?'Float 수준':'저정밀 (Fixed 아님)',pos.acc<=0.05?'ok':'warn')}
 
 /* ── 화면 갱신 ── */
 function update(){
@@ -414,18 +415,38 @@ $('tNext').onclick=()=>{if(T.length){cfg.ti=(cfg.ti+1)%T.length;wasIn=false;save
 $('stakeDone').onclick=()=>{const t=T[cfg.ti];if(!t)return;t.done=true;save('targets',T);const i=T.findIndex((x,j)=>j>cfg.ti&&!x.done);if(i>=0)cfg.ti=i;wasIn=false;save('cfg',cfg);update()};
 $('stakeRec').onclick=async()=>{const t=T[cfg.ti];if(!t||!pos)return toast('목표점과 위치가 필요합니다');
   const p=await measure(+cfg.avg||1);if(!p)return;const dN=t.N-p.N,dE=t.E-p.E;
-  addPoint({...p,name:t.name+'_S',code:`측설 dN=${dN.toFixed(3)} dE=${dE.toFixed(3)}`});t.done=true;save('targets',T);update()};
+  if(!addPoint({...p,name:t.name+'_S',code:`측설 dN=${dN.toFixed(3)} dE=${dE.toFixed(3)}`}))return;t.done=true;save('targets',T);update()};
 
 /* ── 점 기록 (평균) ── */
 let busy=false;
-function measure(n,btn){btn=btn||$('rec');return new Promise(res=>{if(!pos){toast('위치가 없습니다');return res(null)}if(busy)return res(null);busy=true;
-  const s=[],old=btn.textContent;
-  const iv=setInterval(()=>{s.push({...pos});btn.textContent=`측정 중 ${s.length}/${n}`;
-    if(s.length>=n){clearInterval(iv);busy=false;btn.textContent=old;const m=k=>s.reduce((a,b)=>a+(b[k]??0),0)/s.length;
-      const N=m('N'),E=m('E'),sd=n>1?Math.sqrt(s.reduce((a,b)=>a+(b.N-N)**2+(b.E-E)**2,0)/n):pos.acc;
-      res({N,E,Z:s[0].Z==null?null:m('Z'),acc:n>1?sd:pos.acc,n})}},n>1?1000:0)})}
-function addPoint(p){P.push({...(p.site?{site:p.site,kind:p.kind,...(p.brk?{brk:true}:{})}:{}),name:p.name,code:p.code||'',N:+p.N.toFixed(4),E:+p.E.toFixed(4),Z:p.Z==null?null:+p.Z.toFixed(4),acc:p.acc,n:p.n,t:new Date().toLocaleString('sv-SE')});
-  save('points',P);savedFx(p.name);renderRecent()}
+/* 측정: 버튼 누른 뒤 새로 들어온 관측만 1초에 하나씩 모은다 (같은 관측을 다시 받은 것은 빼고 셈).
+   처음이 SurPad Fixed면 끝까지 Fixed만 받는다. 수신원·좌표계가 바뀌거나 Fixed가 깨지면 모은 값을 버리고 처음부터 다시 센다.
+   제한 시간 안에 횟수를 못 채우면 저장하지 않는다. */
+const good=q=>q.src!=='Android 위치'&&(q.fix?q.fix==='Fixed':q.acc<=0.05);
+const srcLbl=q=>(q.src||'출처 미확인')+' '+(q.fix||'Fix 미확인');
+function measure(n,btn){n=Math.max(1,Math.round(+n)||1);btn=btn||$('rec');return new Promise(async res=>{if(!pos){toast('위치가 없습니다');return res(null)}if(busy)return res(null);busy=true;
+  const old=btn.textContent,src0=pos.src,ep0=pos.epsg,need=good(pos),limit=n*1000+10000;let s=[],seq=pos.seq,lastObs=null,lastT=0,t0=Date.now(),restarts=0,bad='';
+  const stop=async(msg)=>{clearInterval(iv);busy=false;btn.textContent=old;await ask(msg+'\n(이 점은 저장하지 않았습니다. 다시 눌러 측정하세요)',null,'확인',false);res(null)};
+  const finish=()=>{const fin=v=>v!=null&&isFinite(v),avg=k=>{const v=s.map(b=>b[k]).filter(fin);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+    const N=avg('N'),E=avg('E'),Z=avg('Z'),zn=s.filter(b=>fin(b.Z)).length,
+      sd=s.length>1?Math.sqrt(s.reduce((a,b)=>a+(b.N-N)**2+(b.E-E)**2,0)/s.length):0,acc=Math.max(...s.map(b=>b.acc));
+    return{N,E,Z,zn,acc,sd,n:s.length,src:s[0].src,fix:s[0].fix,epsg:s[0].epsg,obs:s[0].obs||'',obs2:s[s.length-1].obs||''}};
+  const iv=setInterval(()=>{const now=Date.now();
+    if(pos&&pos.seq!==seq&&now-lastT>=900){seq=pos.seq;
+      if(pos.obs&&pos.obs===lastObs){/* 같은 관측을 다시 받음: 세지 않음 */}
+      else if(pos.src!==src0||pos.epsg!==ep0||(need&&!good(pos))){const why=pos.src!==src0?pos.src+'(으)로 바뀜':pos.epsg!==ep0?'좌표계 바뀜':(pos.fix||'정밀 아님');
+        if(!bad){s=[];restarts++;t0=now}bad=why;
+        if(restarts>=3)return stop(`측정이 3번 끊겼습니다 (${why}).\n수신 상태를 확인해 주세요.`)}
+      else{bad='';s.push({...pos});lastObs=pos.obs||null;lastT=now}}
+    const wait=Math.round((now-lastFix)/1000);
+    btn.textContent=bad?(/바뀜/.test(bad)?'수신원 바뀜 · 대기':'Fixed 끊김 · 대기'):wait>=2?`${s.length}/${n} · 신호 대기 ${wait}초`:`측정 중 ${s.length}/${n}`;
+    if(s.length>=n){clearInterval(iv);busy=false;btn.textContent=old;return res(finish())}
+    if(now-t0>limit)return stop(!s.length?(bad?(/바뀜/.test(bad)?`수신원이 바뀌었습니다 (${bad}).\nSurPad 신호가 끊겼는지 확인해 주세요.`:`SurPad가 Fixed가 되지 않습니다 (${bad}).`):'새 위치를 받지 못했습니다.\nSurPad와 수신기 연결을 확인해 주세요.'):`${n}회 중 ${s.length}회만 받았습니다.`)},100)})}
+function addPoint(p){P.push({...(p.site?{site:p.site,kind:p.kind,...(p.brk?{brk:true}:{})}:{}),name:p.name,code:p.code||'',N:+p.N.toFixed(4),E:+p.E.toFixed(4),Z:p.Z==null?null:+p.Z.toFixed(4),acc:p.acc,n:p.n,...(p.sd!=null?{sd:+p.sd.toFixed(4)}:{}),...(p.zn!=null?{zn:p.zn}:{}),src:p.src||'',fix:p.fix||'',epsg:p.epsg||cfg.epsg,...(p.obs?{obs:p.obs,obs2:p.obs2}:{}),t:new Date().toLocaleString('sv-SE')});
+  const ok=save('points',P,1);if(ok)savedFx(p.name,zSub(p));else{P.pop();failFx(p.name)}renderRecent();return ok}
+function ptInfo(p){if(!p.src&&!p.epsg)return'';const a=p.acc==null?'':' · ±'+(p.acc<1?(p.acc*100).toFixed(1)+'cm':p.acc.toFixed(1)+'m');
+  return `<div class="small" style="opacity:.75">${esc(p.src||'출처 미확인')} ${esc(p.fix||'Fix 미확인')} · ${p.n||1}회${a}${p.zn!=null&&p.zn<(p.n||1)?` · 높이 ${p.zn}/${p.n}회`:''} · EPSG:${p.epsg||'미확인'}</div>`}
+const zSub=p=>p.zn!=null&&p.zn<p.n?(p.zn?`저장됨 · 높이 ${p.zn}/${p.n}회`:'저장됨 · 높이 없음'):undefined;
 /* 저장했다는 느낌: 소리(삐빅) + 진동 + 화면 가운데 초록 카드 + 버튼 초록 */
 let actx=null,sfT=0;
 function unlockSnd(){if(window.fieldBeep)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch{}}
@@ -437,13 +458,16 @@ function savedFx(name,sub){beep();if(navigator.vibrate)try{navigator.vibrate([60
   const e=$('savedFx');$('savedNm').textContent=name;$('savedSub').textContent=sub||'저장됨';e.classList.remove('on');void e.offsetWidth;e.classList.add('on');
   document.querySelectorAll('.rec').forEach(b=>b.classList.add('okfx'));clearTimeout(sfT);
   sfT=setTimeout(()=>{e.classList.remove('on');document.querySelectorAll('.rec').forEach(b=>b.classList.remove('okfx'))},1500)}
+function failFx(name){if(navigator.vibrate)try{navigator.vibrate([400,100,400])}catch{}
+  const e=$('savedFx');e.classList.add('fail');e.querySelector('b').textContent='✕';$('savedNm').textContent=name;$('savedSub').innerHTML='저장 실패 · 저장 공간 부족<br>데이터를 파일로 저장·정리 후 다시 찍으세요';e.classList.remove('on');void e.offsetWidth;e.classList.add('on');
+  clearTimeout(sfT);sfT=setTimeout(()=>{e.classList.remove('on','fail');e.querySelector('b').textContent='✓'},4000)}
 function nextName(s){const m=String(s).match(/^(.*?)(\d+)$/);return m?m[1]+String(+m[2]+1).padStart(m[2].length,'0'):s+'1'}
 $('pName').value=load('pname','P1');$('avg').value=cfg.avg;
 $('avg').onchange=()=>{cfg.avg=+$('avg').value;save('cfg',cfg);$('avg2').value=cfg.avg};
 $('snd').onchange=()=>{cfg.snd=+$('snd').value;save('cfg',cfg);if(cfg.snd)beep()};
 $('avg2').onchange=()=>{cfg.avg=+$('avg2').value;save('cfg',cfg);$('avg').value=cfg.avg;toast('평균 '+cfg.avg+'회로 저장합니다')};
 $('rec').onclick=async()=>{const name=$('pName').value.trim()||'P';const p=await measure(+$('avg').value);if(!p)return;
-  addPoint({...p,name,code:$('pCode').value.trim()});$('pName').value=nextName(name);save('pname',$('pName').value)};
+  if(!addPoint({...p,name,code:$('pCode').value.trim()}))return;$('pName').value=nextName(name);save('pname',$('pName').value)};
 function renderRecent(){const r=P.slice(-6).reverse();$('recent').innerHTML=r.length?r.map(p=>`<li><div><div class="nm">${esc(p.name)} <span class="cd">${esc(p.code)}</span></div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''}</div></div><span class="small num">${esc(p.t.slice(11,16))}</span></li>`).join(''):'<li class="empty">아직 기록한 점이 없습니다</li>'}
 
 /* ── 데이터 ── */
@@ -465,10 +489,11 @@ function folderHtml(){if(!P.length)return'<li class="empty">기록한 점이 없
   const md=d=>d.slice(5).replace('-','/');
   return F.map(({k,I})=>{const nm=k||'일반 측량',open=pOpen.has(k),days=[...new Set(I.map(i=>P[i].t.slice(0,10)))],nw=I.filter(i=>!P[i].csv).length,all=I.every(i=>pSel.has(i));
     let body='';if(open){let last='';body='<div class="fdb">'+I.map(i=>{const p=P[i],d=p.t.slice(0,10);const h=d!==last?`${last?'</ul>':''}<div class="day">${md(d)}${d===today?' (오늘)':''}</div><ul class="list">`:'';last=d;
-      return h+`<li class="pk${pSel.has(i)?' on':''}" data-pk="${i}"><input type="checkbox" data-pk="${i}" ${pSel.has(i)?'checked':''} aria-label="${esc(p.name)} 선택"><div><div class="nm">${esc(p.name)} <span class="cd">${esc(p.code)}</span>${p.csv?'':' <span class="cd" style="color:var(--bad)">새 점</span>'}</div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t.slice(11,16))}</div></div></li>`}).join('')+'</ul>'+
+      return h+`<li class="pk${pSel.has(i)?' on':''}" data-pk="${i}"><input type="checkbox" data-pk="${i}" ${pSel.has(i)?'checked':''} aria-label="${esc(p.name)} 선택"><div><div class="nm">${esc(p.name)} <span class="cd">${esc(p.code)}</span>${p.csv?'':' <span class="cd" style="color:var(--bad)">새 점</span>'}</div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t.slice(11,16))}</div>${ptInfo(p)}</div></li>`}).join('')+'</ul>'+
       `<div class="fdf"><button class="pri" data-gs="${esc(k)}">${esc(nm)} 파일 저장</button><button data-gd="${esc(k)}" style="color:var(--bad)">이 번호 지우기</button></div></div>`}
     return`<li class="fd"><div class="fdh" data-go="${esc(k)}"><input type="checkbox" data-gk="${esc(k)}" ${all?'checked':''} aria-label="${esc(nm)} 전부 선택"><div><div class="fn">📁 ${esc(nm)}</div><div class="fi">점 ${I.length}개 · ${days.slice().reverse().map(md).join(', ')}</div><div class="st ${nw?'no':'ok'}">${nw?`새 점 ${nw}개 파일 저장 안 함`:'✓ 파일 저장됨'}</div></div><span class="ar">${open?'▲':'▼'}</span></div>${body}</li>`}).join('')}
-function siteSave(k){const I=folders().find(f=>f.k===k);if(!I)return;const L=I.I.slice().sort((a,b)=>P[a].t.localeCompare(P[b].t)).map(i=>P[i]);
+async function siteSave(k){const I=folders().find(f=>f.k===k);if(!I)return;const L=I.I.slice().sort((a,b)=>P[a].t.localeCompare(P[b].t)).map(i=>P[i]);
+  const nz=L.filter(p=>p.Z==null);if(nz.length&&!await ask(`높이가 없는 점이 ${nz.length}개 있습니다: ${nz.slice(0,4).map(p=>p.name).join(', ')}${nz.length>4?' …':''}\n\nSurPad 파일은 높이 칸이 꼭 있어야 해서 이 점들은 높이 0으로 들어갑니다. 계속할까요?`,null,'계속 저장','취소'))return;
   const txt=L.map(p=>[p.name,p.N.toFixed(4),p.E.toFixed(4),p.Z==null?'0.0000':p.Z.toFixed(4)].join(',')).join('\r\n')+'\r\n';
   const name=(k||'일반측량').replace(/[^0-9A-Za-z가-힣_-]/g,'')+'.csv';
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([enc949(txt)],{type:'text/csv'}));a.download=name;a.dataset.dir='현장GPS';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
@@ -498,7 +523,9 @@ function importCsv(txt){let k=0;for(const ln of txt.split(/\r?\n/)){const c=ln.t
 $('csvAdd').onclick=()=>{importCsv($('csvIn').value);$('csvIn').value=''};
 $('csvFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const b=await f.arrayBuffer();let s=new TextDecoder('utf-8').decode(b);if(s.includes(String.fromCharCode(0xFFFD)))try{s=new TextDecoder('euc-kr').decode(b)}catch{}importCsv(s);e.target.value=''};
 $('tol').onchange=()=>{cfg.tol=+$('tol').value;save('cfg',cfg);update()};
-$('epsg').onchange=()=>{cfg.epsg=+$('epsg').value;save('cfg',cfg);$('epsgLbl').textContent='EPSG:'+cfg.epsg;toast('좌표계: '+ZONES[cfg.epsg][0]+'. 새 위치부터 적용됩니다')};
+$('epsg').onchange=async()=>{const nv=+$('epsg').value,diff=P.filter(q=>q.epsg&&q.epsg!==nv).length,unk=P.filter(q=>!q.epsg).length;
+  if((diff||unk)&&!await ask(`이미 찍은 점이 있습니다.${diff?`\n· 다른 좌표계로 찍은 점 ${diff}개`:''}${unk?`\n· 좌표계 기록이 없는 예전 점 ${unk}개`:''}\n\n${ZONES[nv][0]}(EPSG:${nv})으로 바꾸면 새로 찍는 점만 다른 원점이 되어 섞일 수 있습니다.\n(이미 점이 있는 관리번호에는 다른 좌표계로 저장되지 않습니다)\n\n정말 바꿀까요?`,null,'바꾸기','그대로 두기')){$('epsg').value=cfg.epsg;return}
+  if(!sim){pos=null;lastFix=0}cfg.epsg=nv;save('cfg',cfg);$('epsgLbl').textContent='EPSG:'+cfg.epsg;toast('좌표계: '+ZONES[cfg.epsg][0]+'. 새 위치부터 적용됩니다');update()};
 $('epsgLbl').textContent='EPSG:'+cfg.epsg;
 $('txh').onchange=()=>{cfg.txh=num($('txh').value)||0.5;save('cfg',cfg)};
 $('simTog').onclick=()=>setSim(!sim);$('simOn').onclick=()=>setSim(true);$('retry').onclick=startGps;
@@ -532,7 +559,8 @@ function bsBase(){const s=String(cfg.bsSite||''),m=s.match(/(\d+)(?!.*\d)/);retu
 function bsName(k){const pre=bsBase()+KP[k],re=new RegExp('^'+pre.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\d*)$','i');
   let m=0,any=false;for(const p of bsPts()){const r=String(p.name).match(re);if(r){any=true;m=Math.max(m,r[1]?+r[1]:1)}}
   if(k==='O')return any?pre+(m+1):pre;return pre+(m+1)}
-function bsDistUpd(){const L=bsPts(),o=L.filter(p=>p.kind==='O').pop(),l=o||L[L.length-1];$('bsDist').textContent=l&&pos?(o?'오수받이('+l.name+')':'마지막 점('+l.name+')')+'에서 '+Math.hypot(pos.N-l.N,pos.E-l.E).toFixed(2)+' m':''}
+function bsDistUpd(){const L=bsPts(),o=L.filter(p=>p.kind==='O').pop(),l=o||L[L.length-1],nm=l?(o?'오수받이('+l.name+')':'마지막 점('+l.name+')'):'';
+  $('bsDist').textContent=!l||!pos?'':l.epsg&&l.epsg!==pos.epsg?nm+'와 좌표계가 달라 거리 표시 안 함':nm+'에서 '+Math.hypot(pos.N-l.N,pos.E-l.E).toFixed(2)+' m'+(l.epsg?'':' (좌표계 기록 없음)')}
 function renderBs(){
   $('bsSite').value=cfg.bsSite||'';$('bsPre').value=cfg.bsPre||'';
   const sites=[...new Set(P.filter(p=>p.site).map(p=>p.site))];$('bsSites').innerHTML=sites.map(s=>`<option value="${esc(s)}">`).join('');
@@ -548,24 +576,31 @@ $('bsSite').onchange=()=>{cfg.bsBrkNext=false;let v=$('bsSite').value.trim();if(
 $('bsPre').onchange=()=>{cfg.bsPre=$('bsPre').value.trim();save('cfg',cfg);renderBs()};
 $('bsBrk').onclick=()=>{cfg.bsBrkNext=!cfg.bsBrkNext;save('cfg',cfg);renderBs();if(cfg.bsBrkNext)toast('다음에 찍는 점부터 추가 라인으로 나뉩니다')};
 $('bsKind').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.bsKind=b.dataset.k;save('cfg',cfg);renderBs()};
-async function bsOk(){if(sim||!pos||pos.acc<=0.05)return true;return ask(`지금 정확도가 ±${pos.acc<1?(pos.acc*100).toFixed(1)+' cm':pos.acc.toFixed(1)+' m'} 입니다 (Fixed 아님). 그래도 저장할까요?`)}
-$('bsRec').onclick=async()=>{if(!cfg.bsSite)return toast('관리번호를 먼저 넣으세요');if(!pos)return toast('위치가 없습니다');if(!await bsOk())return;
+const accTxt=a=>a<1?(a*100).toFixed(1)+' cm':a.toFixed(1)+' m';
+async function bsOk(){if(sim||!pos||good(pos))return true;
+  const why=pos.src==='SurPad'?`SurPad ${pos.fix||'상태 미확인'} 입니다 (Fixed 아님).`:pos.src==='Android 위치'?'SurPad가 아니라 태블릿 자체 위치(Android 위치)입니다.':'Fix 상태를 알 수 없는 위치입니다.';
+  return ask(`${why}\n정확도 ±${accTxt(pos.acc)}\n\n그래도 저장할까요?`)}
+/* 관리번호(현장)마다 좌표계를 하나로 고정: 이미 다른 좌표계로 찍은 점이 있으면 저장하지 않는다 */
+const siteEp=()=>{const q=bsPts().find(p=>p.epsg);return q?q.epsg:null};
+function siteEpOk(){const e=siteEp();if(!e||e===cfg.epsg)return true;
+  ask(`${cfg.bsSite}은(는) ${ZONES[e]?ZONES[e][0]:''}(EPSG:${e})으로 찍은 점이 있습니다.\n지금 좌표계는 ${ZONES[cfg.epsg][0]}(EPSG:${cfg.epsg})입니다.\n\n섞이지 않도록 저장하지 않았습니다.\n데이터 → 설정에서 좌표계를 되돌리거나, 새 관리번호를 쓰세요.`,null,'확인',false);return false}
+$('bsRec').onclick=async()=>{if(!cfg.bsSite)return toast('관리번호를 먼저 넣으세요');if(!pos)return toast('위치가 없습니다');if(!siteEpOk())return;if(!await bsOk())return;
   const k=cfg.bsKind,p=await measure(+cfg.avg||5,$('bsRec'));if(!p)return;
-  addPoint({...p,name:bsName(k),code:KN[k],site:cfg.bsSite,kind:k,brk:!!cfg.bsBrkNext&&bsPts().length>0});cfg.bsBrkNext=false;save('cfg',cfg);
+  if(!addPoint({...p,name:bsName(k),code:KN[k],site:cfg.bsSite,kind:k,brk:!!cfg.bsBrkNext&&bsPts().length>0})){renderBs();return}cfg.bsBrkNext=false;save('cfg',cfg);
   if(k==='O'){cfg.bsKind='K';save('cfg',cfg)}renderBs()};
 $('bsList').onclick=async e=>{const t=e.target.closest('input,button')||e.target,c=t.dataset.ck,r=t.dataset.re,d=t.dataset.dl;
   if((r!=null&&!P[+r])||(d!=null&&!P[+d])){renderBs();return toast('목록을 새로 고쳤습니다. 다시 눌러주세요')}
   if(c!=null){bsChk[c]=t.checked;return}
   if(r!=null){const q=P[+r];if(!await ask(`${q.name} 자리를 다시 찍습니다. 이름은 그대로, 좌표만 바뀝니다.`))return;if(!await bsOk())return;
-    const p=await measure(+cfg.avg||5,t);if(!p)return;Object.assign(q,{N:+p.N.toFixed(4),E:+p.E.toFixed(4),Z:p.Z==null?null:+p.Z.toFixed(4),acc:p.acc,n:p.n,t:new Date().toLocaleString('sv-SE'),sent:false,csv:false});
-    delete bsChk[r];save('points',P);savedFx(q.name,'다시 저장됨');renderBs()}
+    const p=await measure(+cfg.avg||5,t);if(!p)return;if(!siteEpOk())return;const bak=JSON.parse(JSON.stringify(q));for(const k of ['sd','zn','src','fix','epsg','obs','obs2'])delete q[k];Object.assign(q,{N:+p.N.toFixed(4),E:+p.E.toFixed(4),Z:p.Z==null?null:+p.Z.toFixed(4),acc:p.acc,n:p.n,sd:+p.sd.toFixed(4),zn:p.zn,src:p.src||'',fix:p.fix||'',epsg:p.epsg||cfg.epsg,...(p.obs?{obs:p.obs,obs2:p.obs2}:{}),t:new Date().toLocaleString('sv-SE'),sent:false,csv:false});
+    if(save('points',P,1)){delete bsChk[r];savedFx(q.name,(zSub(p)||'저장됨').replace('저장됨','다시 저장됨'))}else{for(const k of Object.keys(q))delete q[k];Object.assign(q,bak);failFx(q.name)}renderBs()}
   if(d!=null&&await ask(`${P[d].name}을(를) 지울까요?`)){P.splice(+d,1);bsChk={};save('points',P);renderBs();renderRecent()}};
 function bsText(L){return `관리번호:${cfg.bsSite.replace(/\s+/g,'')} 날짜:${new Date().toLocaleDateString('sv-SE')}\n`+
   L.map((p,i)=>(p.brk&&i>0?'---\n':'')+[p.name,p.N.toFixed(3),p.E.toFixed(3),p.Z==null?'':p.Z.toFixed(3),p.code].filter(v=>v!=='').join('  ')).join('\n')}
 /* SurPad 가져오기용 CSV (헤더 없음, 점명,N,E,H, CP949) */
 const KS='가각간갇갈갉갊감갑값갓갔강갖갗같갚갛개객갠갤갬갭갯갰갱갸갹갼걀걋걍걔걘걜거걱건걷걸걺검겁것겄겅겆겉겊겋게겐겔겜겝겟겠겡겨격겪견겯결겸겹겻겼경곁계곈곌곕곗고곡곤곧골곪곬곯곰곱곳공곶과곽관괄괆괌괍괏광괘괜괠괩괬괭괴괵괸괼굄굅굇굉교굔굘굡굣구국군굳굴굵굶굻굼굽굿궁궂궈궉권궐궜궝궤궷귀귁귄귈귐귑귓규균귤그극근귿글긁금급긋긍긔기긱긴긷길긺김깁깃깅깆깊까깍깎깐깔깖깜깝깟깠깡깥깨깩깬깰깸깹깻깼깽꺄꺅꺌꺼꺽꺾껀껄껌껍껏껐껑께껙껜껨껫껭껴껸껼꼇꼈꼍꼐꼬꼭꼰꼲꼴꼼꼽꼿꽁꽂꽃꽈꽉꽐꽜꽝꽤꽥꽹꾀꾄꾈꾐꾑꾕꾜꾸꾹꾼꿀꿇꿈꿉꿋꿍꿎꿔꿜꿨꿩꿰꿱꿴꿸뀀뀁뀄뀌뀐뀔뀜뀝뀨끄끅끈끊끌끎끓끔끕끗끙끝끼끽낀낄낌낍낏낑나낙낚난낟날낡낢남납낫났낭낮낯낱낳내낵낸낼냄냅냇냈냉냐냑냔냘냠냥너넉넋넌널넒넓넘넙넛넜넝넣네넥넨넬넴넵넷넸넹녀녁년녈념녑녔녕녘녜녠노녹논놀놂놈놉놋농높놓놔놘놜놨뇌뇐뇔뇜뇝뇟뇨뇩뇬뇰뇹뇻뇽누눅눈눋눌눔눕눗눙눠눴눼뉘뉜뉠뉨뉩뉴뉵뉼늄늅늉느늑는늘늙늚늠늡늣능늦늪늬늰늴니닉닌닐닒님닙닛닝닢다닥닦단닫달닭닮닯닳담답닷닸당닺닻닿대댁댄댈댐댑댓댔댕댜더덕덖던덛덜덞덟덤덥덧덩덫덮데덱덴델뎀뎁뎃뎄뎅뎌뎐뎔뎠뎡뎨뎬도독돈돋돌돎돐돔돕돗동돛돝돠돤돨돼됐되된될됨됩됫됴두둑둔둘둠둡둣둥둬뒀뒈뒝뒤뒨뒬뒵뒷뒹듀듄듈듐듕드득든듣들듦듬듭듯등듸디딕딘딛딜딤딥딧딨딩딪따딱딴딸땀땁땃땄땅땋때땍땐땔땜땝땟땠땡떠떡떤떨떪떫떰떱떳떴떵떻떼떽뗀뗄뗌뗍뗏뗐뗑뗘뗬또똑똔똘똥똬똴뙈뙤뙨뚜뚝뚠뚤뚫뚬뚱뛔뛰뛴뛸뜀뜁뜅뜨뜩뜬뜯뜰뜸뜹뜻띄띈띌띔띕띠띤띨띰띱띳띵라락란랄람랍랏랐랑랒랖랗래랙랜랠램랩랫랬랭랴략랸럇량러럭런럴럼럽럿렀렁렇레렉렌렐렘렙렛렝려력련렬렴렵렷렸령례롄롑롓로록론롤롬롭롯롱롸롼뢍뢨뢰뢴뢸룀룁룃룅료룐룔룝룟룡루룩룬룰룸룹룻룽뤄뤘뤠뤼뤽륀륄륌륏륑류륙륜률륨륩륫륭르륵른를름릅릇릉릊릍릎리릭린릴림립릿링마막만많맏말맑맒맘맙맛망맞맡맣매맥맨맬맴맵맷맸맹맺먀먁먈먕머먹먼멀멂멈멉멋멍멎멓메멕멘멜멤멥멧멨멩며멱면멸몃몄명몇몌모목몫몬몰몲몸몹못몽뫄뫈뫘뫙뫼묀묄묍묏묑묘묜묠묩묫무묵묶문묻물묽묾뭄뭅뭇뭉뭍뭏뭐뭔뭘뭡뭣뭬뮈뮌뮐뮤뮨뮬뮴뮷므믄믈믐믓미믹민믿밀밂밈밉밋밌밍및밑바박밖밗반받발밝밞밟밤밥밧방밭배백밴밸뱀뱁뱃뱄뱅뱉뱌뱍뱐뱝버벅번벋벌벎범법벗벙벚베벡벤벧벨벰벱벳벴벵벼벽변별볍볏볐병볕볘볜보복볶본볼봄봅봇봉봐봔봤봬뵀뵈뵉뵌뵐뵘뵙뵤뵨부북분붇불붉붊붐붑붓붕붙붚붜붤붰붸뷔뷕뷘뷜뷩뷰뷴뷸븀븃븅브븍븐블븜븝븟비빅빈빌빎빔빕빗빙빚빛빠빡빤빨빪빰빱빳빴빵빻빼빽뺀뺄뺌뺍뺏뺐뺑뺘뺙뺨뻐뻑뻔뻗뻘뻠뻣뻤뻥뻬뼁뼈뼉뼘뼙뼛뼜뼝뽀뽁뽄뽈뽐뽑뽕뾔뾰뿅뿌뿍뿐뿔뿜뿟뿡쀼쁑쁘쁜쁠쁨쁩삐삑삔삘삠삡삣삥사삭삯산삳살삵삶삼삽삿샀상샅새색샌샐샘샙샛샜생샤샥샨샬샴샵샷샹섀섄섈섐섕서석섞섟선섣설섦섧섬섭섯섰성섶세섹센셀셈셉셋셌셍셔셕션셜셤셥셧셨셩셰셴셸솅소속솎손솔솖솜솝솟송솥솨솩솬솰솽쇄쇈쇌쇔쇗쇘쇠쇤쇨쇰쇱쇳쇼쇽숀숄숌숍숏숑수숙순숟술숨숩숫숭숯숱숲숴쉈쉐쉑쉔쉘쉠쉥쉬쉭쉰쉴쉼쉽쉿슁슈슉슐슘슛슝스슥슨슬슭슴습슷승시식신싣실싫심십싯싱싶싸싹싻싼쌀쌈쌉쌌쌍쌓쌔쌕쌘쌜쌤쌥쌨쌩썅써썩썬썰썲썸썹썼썽쎄쎈쎌쏀쏘쏙쏜쏟쏠쏢쏨쏩쏭쏴쏵쏸쐈쐐쐤쐬쐰쐴쐼쐽쑈쑤쑥쑨쑬쑴쑵쑹쒀쒔쒜쒸쒼쓩쓰쓱쓴쓸쓺쓿씀씁씌씐씔씜씨씩씬씰씸씹씻씽아악안앉않알앍앎앓암압앗았앙앝앞애액앤앨앰앱앳앴앵야약얀얄얇얌얍얏양얕얗얘얜얠얩어억언얹얻얼얽얾엄업없엇었엉엊엌엎에엑엔엘엠엡엣엥여역엮연열엶엷염엽엾엿였영옅옆옇예옌옐옘옙옛옜오옥온올옭옮옰옳옴옵옷옹옻와왁완왈왐왑왓왔왕왜왝왠왬왯왱외왹왼욀욈욉욋욍요욕욘욜욤욥욧용우욱운울욹욺움웁웃웅워웍원월웜웝웠웡웨웩웬웰웸웹웽위윅윈윌윔윕윗윙유육윤율윰윱윳융윷으윽은을읊음읍읏응읒읓읔읕읖읗의읜읠읨읫이익인일읽읾잃임입잇있잉잊잎자작잔잖잗잘잚잠잡잣잤장잦재잭잰잴잼잽잿쟀쟁쟈쟉쟌쟎쟐쟘쟝쟤쟨쟬저적전절젊점접젓정젖제젝젠젤젬젭젯젱져젼졀졈졉졌졍졔조족존졸졺좀좁좃종좆좇좋좌좍좔좝좟좡좨좼좽죄죈죌죔죕죗죙죠죡죤죵주죽준줄줅줆줌줍줏중줘줬줴쥐쥑쥔쥘쥠쥡쥣쥬쥰쥴쥼즈즉즌즐즘즙즛증지직진짇질짊짐집짓징짖짙짚짜짝짠짢짤짧짬짭짯짰짱째짹짼쨀쨈쨉쨋쨌쨍쨔쨘쨩쩌쩍쩐쩔쩜쩝쩟쩠쩡쩨쩽쪄쪘쪼쪽쫀쫄쫌쫍쫏쫑쫓쫘쫙쫠쫬쫴쬈쬐쬔쬘쬠쬡쭁쭈쭉쭌쭐쭘쭙쭝쭤쭸쭹쮜쮸쯔쯤쯧쯩찌찍찐찔찜찝찡찢찧차착찬찮찰참찹찻찼창찾채책챈챌챔챕챗챘챙챠챤챦챨챰챵처척천철첨첩첫첬청체첵첸첼쳄쳅쳇쳉쳐쳔쳤쳬쳰촁초촉촌촐촘촙촛총촤촨촬촹최쵠쵤쵬쵭쵯쵱쵸춈추축춘출춤춥춧충춰췄췌췐취췬췰췸췹췻췽츄츈츌츔츙츠측츤츨츰츱츳층치칙친칟칠칡침칩칫칭카칵칸칼캄캅캇캉캐캑캔캘캠캡캣캤캥캬캭컁커컥컨컫컬컴컵컷컸컹케켁켄켈켐켑켓켕켜켠켤켬켭켯켰켱켸코콕콘콜콤콥콧콩콰콱콴콸쾀쾅쾌쾡쾨쾰쿄쿠쿡쿤쿨쿰쿱쿳쿵쿼퀀퀄퀑퀘퀭퀴퀵퀸퀼큄큅큇큉큐큔큘큠크큭큰클큼큽킁키킥킨킬킴킵킷킹타탁탄탈탉탐탑탓탔탕태택탠탤탬탭탯탰탱탸턍터턱턴털턺텀텁텃텄텅테텍텐텔템텝텟텡텨텬텼톄톈토톡톤톨톰톱톳통톺톼퇀퇘퇴퇸툇툉툐투툭툰툴툼툽툿퉁퉈퉜퉤튀튁튄튈튐튑튕튜튠튤튬튱트특튼튿틀틂틈틉틋틔틘틜틤틥티틱틴틸팀팁팃팅파팍팎판팔팖팜팝팟팠팡팥패팩팬팰팸팹팻팼팽퍄퍅퍼퍽펀펄펌펍펏펐펑페펙펜펠펨펩펫펭펴편펼폄폅폈평폐폘폡폣포폭폰폴폼폽폿퐁퐈퐝푀푄표푠푤푭푯푸푹푼푿풀풂품풉풋풍풔풩퓌퓐퓔퓜퓟퓨퓬퓰퓸퓻퓽프픈플픔픕픗피픽핀필핌핍핏핑하학한할핥함합핫항해핵핸핼햄햅햇했행햐향허헉헌헐헒험헙헛헝헤헥헨헬헴헵헷헹혀혁현혈혐협혓혔형혜혠혤혭호혹혼홀홅홈홉홋홍홑화확환활홧황홰홱홴횃횅회획횐횔횝횟횡효횬횰횹횻후훅훈훌훑훔훗훙훠훤훨훰훵훼훽휀휄휑휘휙휜휠휨휩휫휭휴휵휸휼흄흇흉흐흑흔흖흗흘흙흠흡흣흥흩희흰흴흼흽힁히힉힌힐힘힙힛힝';
 function enc949(t){const o=[];for(const ch of t){const c=ch.charCodeAt(0);if(c<128){o.push(c);continue}const i=KS.indexOf(ch);if(i>=0)o.push(0xB0+Math.floor(i/94),0xA1+i%94);else o.push(63)}return new Uint8Array(o)}
-$('bsCsv').onclick=()=>{if(!bsPts().length)return toast('저장할 점이 없습니다');siteSave(cfg.bsSite);renderBs()};
+$('bsCsv').onclick=async()=>{if(!bsPts().length)return toast('저장할 점이 없습니다');await siteSave(cfg.bsSite);renderBs()};
 $('bsSend').onclick=async()=>{const L=bsPts();if(!L.length)return toast('보낼 점이 없습니다');
   const anyUnsent=L.some(p=>!p.sent),sel=L.filter(p=>{const i=P.indexOf(p);return i in bsChk?bsChk[i]:(anyUnsent?!p.sent:true)});
   if(!sel.length)return toast('체크한 점이 없습니다');

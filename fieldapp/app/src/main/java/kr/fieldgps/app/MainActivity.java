@@ -58,9 +58,9 @@ public class MainActivity extends Activity {
             if (!pageReady || web == null) return;
             Parser.Result r = Parser.parse(Parser.flatten(i.getExtras()));
             if (!r.ok()) return;
-            String js = String.format(Locale.ROOT, "window.__spFix&&__spFix(%.10f,%.10f,%s,%.4f,'%s')",
+            String js = String.format(Locale.ROOT, "window.__spFix&&__spFix(%.10f,%.10f,%s,%.4f,'%s','%s')",
                     r.lat, r.lon, Double.isNaN(r.alt) ? "null" : String.format(Locale.ROOT, "%.4f", r.alt),
-                    r.accuracy(), r.fixLabel().replace("'", ""));
+                    r.accuracy(), r.fixLabel().replace("'", ""), r.utc.replaceAll("[^0-9A-Za-z:.\\- ]", ""));
             js += String.format(Locale.ROOT, ";window.__spImu&&__spImu(%d,%d)", r.openTilt, r.tiltAvail);
             web.evaluateJavascript(js, null);
         }

@@ -13,6 +13,8 @@ final class Parser {
     static final class Result {
         double lat = Double.NaN, lon = Double.NaN, alt = Double.NaN, hrms = Double.NaN, vrms = Double.NaN;
         String fix = ""; int sats = -1; int fixCode = -1;
+        /** SurPad 관측 시각(key_UTCTime) 원문. 같은 관측을 두 번 세지 않기 위해 웹 화면에 넘긴다 */
+        String utc = "";
         /** IMU(기울기 보정): -1 = 정보 없음, 0 = 꺼짐/아님, 1 = 켜짐/됨 */
         int openTilt = -1, tiltAvail = -1;
         String latKey = "", lonKey = "", altKey = "";
@@ -92,6 +94,10 @@ final class Parser {
         if (hr != null && hr > 0) r.hrms = hr;
         if (vr != null && vr > 0) r.vrms = vr;
         if (sl != null) r.sats = (int) Math.round(sl);
+        for (Map.Entry<String, Object> e : m.entrySet()) {
+            String k = e.getKey().toLowerCase(Locale.ROOT);
+            if ((k.equals("key_utctime") || k.endsWith(".key_utctime")) && e.getValue() != null) { r.utc = String.valueOf(e.getValue()); break; }
+        }
         Double ot = get(m, "key_OpenTilt"), ta = get(m, "key_TiltAvailable");
         if (ot != null) r.openTilt = ot > 0 ? 1 : 0;
         if (ta != null) r.tiltAvail = ta > 0 ? 1 : 0;
