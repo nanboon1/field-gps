@@ -6,8 +6,8 @@ android {
         applicationId 'kr.fieldgps.app'
         minSdk 26
         targetSdk 34
-        versionCode 7
-        versionName '1.6'
+        versionCode 8
+        versionName '1.7'
     }
     signingConfigs {
         fixed { storeFile file('fieldapp.keystore'); storePassword 'fieldgps'; keyAlias 'fieldapp'; keyPassword 'fieldgps' }
