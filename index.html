@@ -88,6 +88,7 @@ h2{font-size:20px;margin:0 0 10px;line-height:1.2}
 .bs-site{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px;align-items:end}
 .bs-site input#bsSite{font-size:24px;font-weight:900;min-height:56px}
 #gJob{font-size:22px;font-weight:900;min-height:56px}
+.jobs button.on{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
 .jobs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.jobs button{min-height:48px;padding:6px 12px;text-align:left;line-height:1.2}.jobs button small{display:block;font-size:12px;opacity:.75;font-weight:600}
 .jobnow{margin-top:8px;font-size:14px}
 .bs-kind{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;margin-top:10px}
@@ -163,6 +164,11 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
 </header>
 
 <main>
+  <div class="card" id="spLost" hidden style="border:3px solid var(--bad);background:light-dark(#fff0f0,#2a1214)">
+    <b style="color:var(--bad);font-size:20px">SurPad 신호가 끊겼습니다 <span class="num" id="spLostS"></span></b>
+    <p class="small" style="margin:6px 0 10px">지금 보이는 위치는 태블릿 자체 GPS(수 m 오차)입니다. 이대로 저장하지 마세요.<br>아래 버튼으로 SurPad를 앞으로 불러내면 대부분 바로 다시 들어옵니다. SurPad 화면이 뜨면 화면 아래 <b>▢ 최근 앱</b> 버튼으로 이 앱에 돌아오세요.</p>
+    <button class="pri" id="spOpen" style="width:100%;min-height:56px;font-size:18px">SurPad 열기</button>
+  </div>
   <div class="card" id="gpsNote" hidden>
     <b>위치를 받을 수 없습니다.</b>
     <p class="small" id="gpsMsg" style="margin:6px 0 10px"></p>
@@ -231,6 +237,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
         <div><label for="pName">점명</label><input id="pName" value="P1" autocomplete="off"></div>
         <div><label for="pCode">코드</label><input id="pCode" placeholder="예: 경계, 맨홀" autocomplete="off"></div>
       </div>
+      <div id="serWrap" hidden><div class="small" style="margin:10px 0 0"><b>이어 찍기</b> · 누르면 그 이름의 다음 번호로 바뀝니다</div><div class="jobs" id="serBtns"></div></div>
       <div style="margin-top:8px"><label for="avg">평균 횟수</label>
         <select id="avg"><option value="1">1회 (즉시)</option><option value="2">2회</option><option value="5" selected>5회 평균</option><option value="10">10회 평균</option><option value="30">30회 평균</option></select></div>
     </div>
@@ -351,7 +358,7 @@ const pSel=new Set();
 addEventListener('error',e=>{try{toast('오류: '+(e.message||'알 수 없음'))}catch{}});addEventListener('unhandledrejection',e=>{try{toast('오류: '+((e.reason&&e.reason.message)||e.reason))}catch{}});
 let T=load('targets',[]),P=load('points',[]),cfg=load('cfg',{ti:0,tol:0.03,txh:0.5,avg:5,sim:false}),dxf=load('dxf',null);
 if(!cfg.epsg)cfg.epsg=5187;
-let fixSeq=0,lastPrecise=0,pos=null,lastFix=0,sim=false,simPos=null,watchId=null,wasIn=false;
+let spAt=0,spWarned=false,fixSeq=0,lastPrecise=0,pos=null,lastFix=0,sim=false,simPos=null,watchId=null,wasIn=false;
 
 const toastEl=$('toast');let tt;
 function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),1800)}
@@ -371,7 +378,7 @@ function startGps(){
   if(!('geolocation' in navigator)){gpsFail('이 브라우저는 위치 기능을 지원하지 않습니다.');return}
   if(watchId!=null)navigator.geolocation.clearWatch(watchId);
   watchId=navigator.geolocation.watchPosition(p=>{
-    if(sim)return;const c=p.coords;if(c.accuracy>0.5&&Date.now()-lastPrecise<3000)return;if(c.accuracy<=0.1)lastPrecise=Date.now();const t=toTM(c.latitude,c.longitude);
+    if(sim)return;const c=p.coords;if(p.surpad!=null)spAt=Date.now();if(c.accuracy>0.5&&Date.now()-lastPrecise<3000)return;if(c.accuracy<=0.1)lastPrecise=Date.now();const t=toTM(c.latitude,c.longitude);
     pos={N:t.N,E:t.E,Z:c.altitude,acc:c.accuracy,lat:c.latitude,lon:c.longitude,src:p.surpad!=null?'SurPad':(window.FIELD_APP?'Android 위치':'브라우저 위치'),fix:p.surpad&&p.surpad!=='?'?p.surpad:'',obs:p.obs||'',seq:++fixSeq,epsg:cfg.epsg};lastFix=Date.now();$('gpsNote').hidden=true;update();
   },e=>gpsFail(e.code===1?'위치 권한이 거부되었습니다. 브라우저 주소창의 자물쇠 → 권한에서 위치를 허용하세요. (Claude 미리보기 화면 안에서는 위치가 항상 막힙니다)':e.code===3?'응답 시간이 초과되었습니다. SurPad의 모의 위치가 켜져 있는지 확인하세요.':'위치를 찾을 수 없습니다: '+e.message),
   {enableHighAccuracy:true,maximumAge:0,timeout:15000});
@@ -391,6 +398,12 @@ document.querySelectorAll('.pad button').forEach(b=>b.onclick=()=>{if(!simPos)re
   else{const s=+$('step').value,[dn,de]=b.dataset.m.split(',').map(Number);simPos.N+=dn*s;simPos.E+=de*s}
   pos={...simPos};lastFix=Date.now();update()});
 setInterval(()=>{if(sim&&simPos){pos={...simPos,N:simPos.N+(Math.random()-.5)*.006,E:simPos.E+(Math.random()-.5)*.006,src:'시뮬레이션',fix:'Fixed',seq:++fixSeq,epsg:cfg.epsg};lastFix=Date.now();update()}else tick()},1000);
+/* SurPad 끊김 알림 (설치용 앱): SurPad 신호를 한 번이라도 받은 뒤 6초 넘게 안 들어오면 빨간 안내 + 한 번 울림 */
+function spWatch(){const lost=!sim&&window.FIELD_APP&&spAt>0&&Date.now()-spAt>6000;$('spLost').hidden=!lost;
+  if(lost){const s=Math.round((Date.now()-spAt)/1000);$('spLostS').textContent=s<60?s+'초째':Math.floor(s/60)+'분째';if(!spWarned){spWarned=true;try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}if(cfg.snd!==0&&window.fieldBeep){fieldBeep();setTimeout(fieldBeep,400)}}}
+  else spWarned=false}
+$('spOpen').onclick=()=>{try{if(window.FieldApp&&FieldApp.openApp&&FieldApp.openApp('com.geo.surpad4'))return}catch(e){}toast('SurPad를 직접 열어 주세요')};
+setInterval(spWatch,1000);
 function tick(){if(!pos){$('age').textContent='';return}const s=(Date.now()-lastFix)/1000;$('age').textContent=s<1.5?'':Math.round(s)+'초 전';
   if(sim)setChip('시뮬레이션','sim');else if(s>10)setChip('갱신 없음','bad');else if(pos.src==='Android 위치')setChip('태블릿 GPS','bad');else if(pos.src==='SurPad'&&pos.fix)setChip(pos.fix==='Fixed'?'Fixed':pos.fix,pos.fix==='Fixed'?'ok':pos.fix==='Float'?'warn':'bad');else setChip(pos.acc<=0.05?'정밀 수신':pos.acc<=1?'Float 수준':'저정밀 (Fixed 아님)',pos.acc<=0.05?'ok':'warn')}
 
@@ -480,6 +493,16 @@ const jobPts=j=>P.filter(p=>!p.site&&p.job===j);
 const jobLast=j=>jobPts(j).sort((a,b)=>a.t.localeCompare(b.t)).pop();
 function jobNext(j){if(!j)return load('pname','P1');if(cfg.gNames[j])return cfg.gNames[j];const l=jobLast(j);return l?nextName(l.name):'P1'}
 function keepName(){const v=$('pName').value.trim();if(!v)return;if(cfg.gJob){cfg.gNames[cfg.gJob]=v;save('cfg',cfg)}else save('pname',v)}
+/* 이어 찍기: 이 현장(현장 없으면 최근 7일) 점 이름을 앞글자별로 묶어, 묶음마다 '마지막 번호 + 1'을 버튼으로 보여 준다 */
+function seriesPts(){if(cfg.gJob)return jobPts(cfg.gJob);const d=new Date(Date.now()-7*864e5).toISOString();return P.filter(p=>!p.site&&!p.job&&p.t>=d)}
+function nameSeries(L){const m=new Map();L.forEach(p=>{const r=String(p.name).match(/^(.*?)(\d+)$/),pre=r?r[1]:String(p.name),n=r?+r[2]:0,w=r?r[2].length:0;
+  const s=m.get(pre)||{pre,max:-1,w:0,t:'',code:'',cnt:0};s.cnt++;if(n>s.max)s.max=n;if(w>s.w)s.w=w;if(String(p.t)>=s.t){s.t=String(p.t);s.code=p.code||''}m.set(pre,s)});
+  return[...m.values()].sort((a,b)=>b.t.localeCompare(a.t)).map(s=>({...s,next:s.pre+String(s.max+1).padStart(s.w,'0')}))}
+function renderSeries(){const S=nameSeries(seriesPts()).slice(0,6),cur=$('pName').value.trim();
+  $('serWrap').hidden=!S.length||S.length===1&&S[0].next===cur;
+  $('serBtns').innerHTML=S.map(s=>`<button class="${s.next===cur?'on':''}" data-nx="${esc(s.next)}" data-cd="${esc(s.code)}">${esc(s.pre||'(숫자)')} → ${esc(s.next)}<small>${s.cnt}점${s.code?' · '+esc(s.code):''}</small></button>`).join('')}
+$('serBtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('pName').value=b.dataset.nx;$('pCode').value=b.dataset.cd;keepName();renderJob()};
+$('pName').oninput=()=>renderSeries();
 $('pName').value=jobNext(cfg.gJob);$('pName').onchange=keepName;$('avg').value=cfg.avg;
 $('avg').onchange=()=>{cfg.avg=+$('avg').value;save('cfg',cfg);$('avg2').value=cfg.avg};
 $('snd').onchange=()=>{cfg.snd=+$('snd').value;save('cfg',cfg);if(cfg.snd)beep()};
@@ -498,6 +521,7 @@ function renderJob(){$('gJob').value=cfg.gJob;const all=new Map();P.forEach(p=>{
   $('gJobBtns').innerHTML=oth.map(j=>`<button data-j="${esc(j)}">${esc(j)}<small>점 ${jobPts(j).length}개 · 다음 ${esc(jobNext(j))}</small></button>`).join('')+(cfg.gJob?`<button data-j="">현장 없이<small>날짜별로 묶기</small></button>`:'');
   const l=cfg.gJob&&jobLast(cfg.gJob);
   $('gJobNow').innerHTML=cfg.gJob?(l?`이 현장 점 <b>${jobPts(cfg.gJob).length}개</b> · 마지막 <b>${esc(l.name)}</b> (${l.t.slice(5,10).replace('-','/')}) · 다음 <b>${esc($('pName').value)}</b>`:'새 현장입니다. 점명을 확인하고 찍으세요.'):(oth.length?'위 현장을 누르면 그 현장으로 돌아가 다음 번호부터 이어 찍습니다.':'현장 이름을 넣으면 현장마다 점과 다음 번호를 기억합니다. 비워 두면 날짜별로 묶습니다.');
+  renderSeries();
   $('gListH').firstChild.nodeValue=cfg.gJob?'이 현장 점 ':'오늘 찍은 점 ';
   $('gCsvTip').innerHTML=cfg.gJob?`이 현장 점 전부(다른 날 찍은 점 포함)를 <b>점명,N,E,높이</b> 형식(한글 CP949) 한 파일로 저장합니다. 앱: 다운로드/현장GPS/${esc(jFile(cfg.gJob))} (같은 현장은 덮어씀). SurPad/Input 폴더로 옮겨 SurPad에서 가져오세요.`:'오늘 찍은 일반 측량 점 전부를 <b>점명,N,E,높이</b> 형식(한글 CP949) 한 파일로 저장합니다. 앱: 다운로드/현장GPS/일반측량_날짜.csv (같은 날은 덮어씀). SurPad/Input 폴더로 옮겨 SurPad에서 가져오세요.'}
 /* 일반 측량: 날짜별로 한 묶음(일반측량_YYYYMMDD). 배수설비 관리번호와 같은 방식으로 저장·보내기·SurPad 파일 */
