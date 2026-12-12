@@ -87,6 +87,9 @@ h2{font-size:20px;margin:0 0 10px;line-height:1.2}
 /* 배수설비 모드 */
 .bs-site{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px;align-items:end}
 .bs-site input#bsSite{font-size:24px;font-weight:900;min-height:56px}
+#gJob{font-size:22px;font-weight:900;min-height:56px}
+.jobs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.jobs button{min-height:48px;padding:6px 12px;text-align:left;line-height:1.2}.jobs button small{display:block;font-size:12px;opacity:.75;font-weight:600}
+.jobnow{margin-top:8px;font-size:14px}
 .bs-kind{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;margin-top:10px}
 .bs-kind button{min-height:84px;font-size:30px;font-weight:900;border-width:3px;line-height:1.1}
 .bs-kind button small{display:block;font-size:13px;font-weight:600;opacity:.75}
@@ -219,6 +222,11 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
     </div>
     <div id="genSurvey">
     <div class="card">
+      <label for="gJob">현장</label><input id="gJob" list="gJobs" placeholder="현장 이름 (예: 송정동 도로)" autocomplete="off"><datalist id="gJobs"></datalist>
+      <div class="jobs" id="gJobBtns"></div>
+      <div class="small jobnow" id="gJobNow"></div>
+    </div>
+    <div class="card">
       <div class="grid2">
         <div><label for="pName">점명</label><input id="pName" value="P1" autocomplete="off"></div>
         <div><label for="pCode">코드</label><input id="pCode" placeholder="예: 경계, 맨홀" autocomplete="off"></div>
@@ -229,11 +237,11 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
     <button class="pri rec" id="rec">저장</button>
     <button class="dark" id="gSend" style="width:100%;min-height:64px;font-size:18px;margin-top:12px">보내기 (카톡·문자)</button>
     <div class="card" style="margin-top:12px">
-      <h2>오늘 찍은 점 <span class="small num" id="gCount"></span></h2>
+      <h2 id="gListH">오늘 찍은 점 <span class="small num" id="gCount"></span></h2>
       <p class="small" style="margin:0 0 6px">체크한 점만 보냅니다. 아직 안 보낸 점은 자동으로 체크됩니다.</p>
       <ul class="list" id="recent"></ul>
       <button id="gCsv" style="width:100%;margin-top:10px">SurPad용 파일 만들기 (가져오기용 CSV)</button>
-      <p class="small" style="margin:6px 0 0">오늘 찍은 일반 측량 점 전부를 <b>점명,N,E,높이</b> 형식(한글 CP949) 한 파일로 저장합니다. 앱: 다운로드/현장GPS/일반측량_날짜.csv (같은 날은 덮어씀). SurPad/Input 폴더로 옮겨 SurPad에서 가져오세요.</p>
+      <p class="small" style="margin:6px 0 0" id="gCsvTip"></p>
     </div>
     </div>
   </section>
@@ -446,7 +454,7 @@ function measure(n,btn){n=Math.max(1,Math.round(+n)||1);btn=btn||$('rec');return
     btn.textContent=bad?(/바뀜/.test(bad)?'수신원 바뀜 · 대기':'Fixed 끊김 · 대기'):wait>=2?`${s.length}/${n} · 신호 대기 ${wait}초`:`측정 중 ${s.length}/${n}`;
     if(s.length>=n){clearInterval(iv);busy=false;btn.textContent=old;return res(finish())}
     if(now-t0>limit)return stop(!s.length?(bad?(/바뀜/.test(bad)?`수신원이 바뀌었습니다 (${bad}).\nSurPad 신호가 끊겼는지 확인해 주세요.`:`SurPad가 Fixed가 되지 않습니다 (${bad}).`):'새 위치를 받지 못했습니다.\nSurPad와 수신기 연결을 확인해 주세요.'):`${n}회 중 ${s.length}회만 받았습니다.`)},100)})}
-function addPoint(p){P.push({...(p.site?{site:p.site,kind:p.kind,...(p.brk?{brk:true}:{})}:{}),name:p.name,code:p.code||'',N:+p.N.toFixed(4),E:+p.E.toFixed(4),Z:p.Z==null?null:+p.Z.toFixed(4),acc:p.acc,n:p.n,...(p.sd!=null?{sd:+p.sd.toFixed(4)}:{}),...(p.zn!=null?{zn:p.zn}:{}),src:p.src||'',fix:p.fix||'',epsg:p.epsg||cfg.epsg,...(p.obs?{obs:p.obs,obs2:p.obs2}:{}),t:new Date().toLocaleString('sv-SE')});
+function addPoint(p){P.push({...(p.site?{site:p.site,kind:p.kind,...(p.brk?{brk:true}:{})}:{}),...(p.job&&!p.site?{job:p.job}:{}),name:p.name,code:p.code||'',N:+p.N.toFixed(4),E:+p.E.toFixed(4),Z:p.Z==null?null:+p.Z.toFixed(4),acc:p.acc,n:p.n,...(p.sd!=null?{sd:+p.sd.toFixed(4)}:{}),...(p.zn!=null?{zn:p.zn}:{}),src:p.src||'',fix:p.fix||'',epsg:p.epsg||cfg.epsg,...(p.obs?{obs:p.obs,obs2:p.obs2}:{}),t:new Date().toLocaleString('sv-SE')});
   const ok=save('points',P,1);if(ok)savedFx(p.name,zSub(p));else{P.pop();failFx(p.name)}renderRecent();return ok}
 function ptInfo(p){if(!p.src&&!p.epsg)return'';const a=p.acc==null?'':' · ±'+(p.acc<1?(p.acc*100).toFixed(1)+'cm':p.acc.toFixed(1)+'m');
   return `<div class="small" style="opacity:.75">${esc(p.src||'출처 미확인')} ${esc(p.fix||'Fix 미확인')} · ${p.n||1}회${a}${p.zn!=null&&p.zn<(p.n||1)?` · 높이 ${p.zn}/${p.n}회`:''} · EPSG:${p.epsg||'미확인'}</div>`}
@@ -466,22 +474,44 @@ function failFx(name){if(navigator.vibrate)try{navigator.vibrate([400,100,400])}
   const e=$('savedFx');e.classList.add('fail');e.querySelector('b').textContent='✕';$('savedNm').textContent=name;$('savedSub').innerHTML='저장 실패 · 저장 공간 부족<br>데이터를 파일로 저장·정리 후 다시 찍으세요';e.classList.remove('on');void e.offsetWidth;e.classList.add('on');
   clearTimeout(sfT);sfT=setTimeout(()=>{e.classList.remove('on','fail');e.querySelector('b').textContent='✓'},4000)}
 function nextName(s){const m=String(s).match(/^(.*?)(\d+)$/);return m?m[1]+String(+m[2]+1).padStart(m[2].length,'0'):s+'1'}
-$('pName').value=load('pname','P1');$('avg').value=cfg.avg;
+/* 일반 측량 현장: 현장마다 다음 점 이름을 따로 기억 (비우면 예전처럼 날짜별) */
+if(!cfg.gNames)cfg.gNames={};if(cfg.gJob==null)cfg.gJob='';
+const jobPts=j=>P.filter(p=>!p.site&&p.job===j);
+const jobLast=j=>jobPts(j).sort((a,b)=>a.t.localeCompare(b.t)).pop();
+function jobNext(j){if(!j)return load('pname','P1');if(cfg.gNames[j])return cfg.gNames[j];const l=jobLast(j);return l?nextName(l.name):'P1'}
+function keepName(){const v=$('pName').value.trim();if(!v)return;if(cfg.gJob){cfg.gNames[cfg.gJob]=v;save('cfg',cfg)}else save('pname',v)}
+$('pName').value=jobNext(cfg.gJob);$('pName').onchange=keepName;$('avg').value=cfg.avg;
 $('avg').onchange=()=>{cfg.avg=+$('avg').value;save('cfg',cfg);$('avg2').value=cfg.avg};
 $('snd').onchange=()=>{cfg.snd=+$('snd').value;save('cfg',cfg);if(cfg.snd)beep()};
 $('avg2').onchange=()=>{cfg.avg=+$('avg2').value;save('cfg',cfg);$('avg').value=cfg.avg;toast('평균 '+cfg.avg+'회로 저장합니다')};
-$('rec').onclick=async()=>{const name=$('pName').value.trim()||'P';if(!pos)return toast('위치가 없습니다');if(!await bsOk())return;const p=await measure(+$('avg').value);if(!p)return;
-  if(!addPoint({...p,name,code:$('pCode').value.trim()}))return;$('pName').value=nextName(name);save('pname',$('pName').value)};
+$('rec').onclick=async()=>{const name=$('pName').value.trim()||'P',j=cfg.gJob;if(!pos)return toast('위치가 없습니다');if(!jobEpOk())return;if(!await bsOk())return;const p=await measure(+$('avg').value);if(!p)return;
+  if(!addPoint({...p,name,code:$('pCode').value.trim(),...(j?{job:j}:{})}))return;$('pName').value=nextName(name);keepName();renderJob()};
+function jobEpOk(){if(!cfg.gJob)return true;const q=jobPts(cfg.gJob).find(p=>p.epsg),e=q&&q.epsg;if(!e||e===cfg.epsg)return true;
+  ask(`현장 ${cfg.gJob}은(는) ${ZONES[e]?ZONES[e][0]:''}(EPSG:${e})으로 찍은 점이 있습니다.\n지금 좌표계는 ${ZONES[cfg.epsg][0]}(EPSG:${cfg.epsg})입니다.\n\n섞이지 않도록 저장하지 않았습니다.\n데이터 → 설정에서 좌표계를 되돌리거나, 새 현장 이름을 쓰세요.`,null,'확인',false);return false}
+function setJob(v){v=String(v||'').trim();if(v===cfg.gJob)return renderJob();keepName();cfg.gJob=v;save('cfg',cfg);clr(gChk);$('pName').value=jobNext(v);renderJob();renderRecent();
+  const n=v?jobPts(v).length:0;toast(v?(n?`${v} 현장으로 돌아왔습니다 · 다음 점 ${$('pName').value}`:`새 현장 ${v} · 첫 점 ${$('pName').value}`):'현장 없이 날짜별로 묶습니다')}
+$('gJob').onchange=()=>setJob($('gJob').value);
+$('gJobBtns').onclick=e=>{const b=e.target.closest('button');if(b)setJob(b.dataset.j)};
+function renderJob(){$('gJob').value=cfg.gJob;const all=new Map();P.forEach(p=>{if(!p.site&&p.job&&(!all.has(p.job)||p.t>all.get(p.job)))all.set(p.job,p.t)});
+  const L=[...all.entries()].sort((a,b)=>b[1].localeCompare(a[1])).map(x=>x[0]);$('gJobs').innerHTML=L.map(j=>`<option value="${esc(j)}">`).join('');
+  const oth=L.filter(j=>j!==cfg.gJob).slice(0,4);
+  $('gJobBtns').innerHTML=oth.map(j=>`<button data-j="${esc(j)}">${esc(j)}<small>점 ${jobPts(j).length}개 · 다음 ${esc(jobNext(j))}</small></button>`).join('')+(cfg.gJob?`<button data-j="">현장 없이<small>날짜별로 묶기</small></button>`:'');
+  const l=cfg.gJob&&jobLast(cfg.gJob);
+  $('gJobNow').innerHTML=cfg.gJob?(l?`이 현장 점 <b>${jobPts(cfg.gJob).length}개</b> · 마지막 <b>${esc(l.name)}</b> (${l.t.slice(5,10).replace('-','/')}) · 다음 <b>${esc($('pName').value)}</b>`:'새 현장입니다. 점명을 확인하고 찍으세요.'):(oth.length?'위 현장을 누르면 그 현장으로 돌아가 다음 번호부터 이어 찍습니다.':'현장 이름을 넣으면 현장마다 점과 다음 번호를 기억합니다. 비워 두면 날짜별로 묶습니다.');
+  $('gListH').firstChild.nodeValue=cfg.gJob?'이 현장 점 ':'오늘 찍은 점 ';
+  $('gCsvTip').innerHTML=cfg.gJob?`이 현장 점 전부(다른 날 찍은 점 포함)를 <b>점명,N,E,높이</b> 형식(한글 CP949) 한 파일로 저장합니다. 앱: 다운로드/현장GPS/${esc(jFile(cfg.gJob))} (같은 현장은 덮어씀). SurPad/Input 폴더로 옮겨 SurPad에서 가져오세요.`:'오늘 찍은 일반 측량 점 전부를 <b>점명,N,E,높이</b> 형식(한글 CP949) 한 파일로 저장합니다. 앱: 다운로드/현장GPS/일반측량_날짜.csv (같은 날은 덮어씀). SurPad/Input 폴더로 옮겨 SurPad에서 가져오세요.'}
 /* 일반 측량: 날짜별로 한 묶음(일반측량_YYYYMMDD). 배수설비 관리번호와 같은 방식으로 저장·보내기·SurPad 파일 */
-const gKey=p=>p.site||'일반측량_'+String(p.t).slice(0,10).replace(/-/g,'');
+const gKey=p=>p.site||(p.job?'현장:'+p.job:'일반측량_'+String(p.t).slice(0,10).replace(/-/g,''));
+const jFile=j=>(String(j).replace(/[^0-9A-Za-z가-힣_-]/g,'')||'현장')+'.csv';
 const gToday=()=>'일반측량_'+new Date().toLocaleDateString('sv-SE').replace(/-/g,'');
-const fnm=k=>/^일반측량_\d{8}$/.test(k)?`일반 측량 ${k.slice(-4,-2)}/${k.slice(-2)}`:k;
-const genPts=()=>{const k=gToday();return P.filter(p=>!p.site&&gKey(p)===k)};
+const fnm=k=>/^일반측량_\d{8}$/.test(k)?`일반 측량 ${k.slice(-4,-2)}/${k.slice(-2)}`:k.startsWith('현장:')?'현장 '+k.slice(3):k;
+const gCur=()=>cfg.gJob?'현장:'+cfg.gJob:gToday();
+const genPts=()=>{const k=gCur();return P.filter(p=>!p.site&&gKey(p)===k)};
 const clr=o=>{for(const k in o)delete o[k]};
 const gChk={};
 function renderRecent(){const L=genPts(),anyUnsent=L.some(p=>!p.sent);$('gCount').textContent=L.length?L.length+'점':'';
   $('recent').innerHTML=L.length?L.map(p=>{const i=P.indexOf(p),ck=i in gChk?gChk[i]:(anyUnsent?!p.sent:true);
-    return `<li><div><div class="nm"><input type="checkbox" data-ck="${i}" ${ck?'checked':''} aria-label="${esc(p.name)} 보내기">${esc(p.name)} <span class="cd">${esc(p.code)}</span> ${p.sent?'<span class="sent">✓ 보냄</span>':''}</div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t.slice(11,16))}</div></div><div class="row" style="flex-wrap:nowrap"><button data-re="${i}">다시</button><button data-dl="${i}" aria-label="삭제">✕</button></div></li>`}).reverse().join(''):'<li class="empty">오늘 찍은 점이 없습니다. 위 저장 버튼으로 찍으세요</li>'}
+    return `<li><div><div class="nm"><input type="checkbox" data-ck="${i}" ${ck?'checked':''} aria-label="${esc(p.name)} 보내기">${esc(p.name)} <span class="cd">${esc(p.code)}</span> ${p.sent?'<span class="sent">✓ 보냄</span>':''}</div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t.slice(11,16))}</div></div><div class="row" style="flex-wrap:nowrap"><button data-re="${i}">다시</button><button data-dl="${i}" aria-label="삭제">✕</button></div></li>`}).reverse().join(''):(cfg.gJob?'<li class="empty">이 현장에 찍은 점이 없습니다. 위 저장 버튼으로 찍으세요</li>':'<li class="empty">오늘 찍은 점이 없습니다. 위 저장 버튼으로 찍으세요</li>');if(typeof renderJob==='function')renderJob()}
 
 /* ── 데이터 ── */
 function renderData(){
@@ -498,7 +528,7 @@ const pOpen=new Set();let pOpenInit=false;
 function folders(){const G=new Map();P.forEach((p,i)=>{const k=gKey(p);if(!G.has(k))G.set(k,[]);G.get(k).push(i)});
   return[...G.entries()].map(([k,I])=>({k,I:I.sort((a,b)=>P[b].t.localeCompare(P[a].t))})).sort((a,b)=>P[b.I[0]].t.localeCompare(P[a.I[0]].t))}
 function folderHtml(){if(!P.length)return'<li class="empty">기록한 점이 없습니다</li>';const F=folders(),today=new Date().toLocaleDateString('sv-SE');
-  if(!pOpenInit){pOpenInit=true;const w=cfg.mode==='bs'?cfg.bsSite:gToday();pOpen.add(w&&F.some(f=>f.k===w)?w:F[0].k)}
+  if(!pOpenInit){pOpenInit=true;const w=cfg.mode==='bs'?cfg.bsSite:gCur();pOpen.add(w&&F.some(f=>f.k===w)?w:F[0].k)}
   const md=d=>d.slice(5).replace('-','/');
   return F.map(({k,I})=>{const nm=fnm(k),open=pOpen.has(k),days=[...new Set(I.map(i=>P[i].t.slice(0,10)))],nw=I.filter(i=>!P[i].csv).length,all=I.every(i=>pSel.has(i));
     let body='';if(open){let last='';body='<div class="fdb">'+I.map(i=>{const p=P[i],d=p.t.slice(0,10);const h=d!==last?`${last?'</ul>':''}<div class="day">${md(d)}${d===today?' (오늘)':''}</div><ul class="list">`:'';last=d;
@@ -508,7 +538,7 @@ function folderHtml(){if(!P.length)return'<li class="empty">기록한 점이 없
 async function siteSave(k){const I=folders().find(f=>f.k===k);if(!I)return;const L=I.I.slice().sort((a,b)=>P[a].t.localeCompare(P[b].t)).map(i=>P[i]);
   const nz=L.filter(p=>p.Z==null);if(nz.length&&!await ask(`높이가 없는 점이 ${nz.length}개 있습니다: ${nz.slice(0,4).map(p=>p.name).join(', ')}${nz.length>4?' …':''}\n\nSurPad 파일은 높이 칸이 꼭 있어야 해서 이 점들은 높이 0으로 들어갑니다. 계속할까요?`,null,'계속 저장','취소'))return;
   const txt=L.map(p=>[p.name,p.N.toFixed(4),p.E.toFixed(4),p.Z==null?'0.0000':p.Z.toFixed(4)].join(',')).join('\r\n')+'\r\n';
-  const name=(k||'일반측량').replace(/[^0-9A-Za-z가-힣_-]/g,'')+'.csv';
+  const name=String(k).startsWith('현장:')?jFile(k.slice(3)):(k||'일반측량').replace(/[^0-9A-Za-z가-힣_-]/g,'')+'.csv';
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([enc949(txt)],{type:'text/csv'}));a.download=name;a.dataset.dir='현장GPS';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
   catch{return ask('저장이 막혀 있습니다. 아래 내용을 복사해 쓰세요.',txt)}
   L.forEach(p=>p.csv=true);save('points',P);renderData();savedFx(name,window.FIELD_APP?`다운로드/현장GPS 폴더 · 점 ${L.length}개`:`다운로드 폴더 · 점 ${L.length}개`)}
@@ -625,8 +655,8 @@ async function sendPts(L,chk,head,after){if(!L.length)return toast('보낼 점�
   if(!ok)await ask('아래 내용을 길게 눌러 복사해 보내세요.',text);
   sel.forEach(p=>p.sent=true);clr(chk);save('points',P);after()}
 $('bsSend').onclick=()=>sendPts(bsPts(),bsChk,null,renderBs);
-$('gSend').onclick=()=>sendPts(genPts(),gChk,'일반측량',renderRecent);
-$('gCsv').onclick=async()=>{if(!genPts().length)return toast('오늘 찍은 점이 없습니다');await siteSave(gToday());renderRecent()};
+$('gSend').onclick=()=>sendPts(genPts(),gChk,cfg.gJob?'현장:'+cfg.gJob.replace(/\s+/g,''):'일반측량',renderRecent);
+$('gCsv').onclick=async()=>{if(!genPts().length)return toast(cfg.gJob?'이 현장에 찍은 점이 없습니다':'오늘 찍은 점이 없습니다');await siteSave(gCur());renderRecent()};
 
 /* ── 지도 (캔버스, 북쪽 위) ── */
 const cv=$('map'),cx=cv.getContext('2d');let view=null,W=0,H=0;
