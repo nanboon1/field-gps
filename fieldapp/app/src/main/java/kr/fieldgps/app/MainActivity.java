@@ -243,6 +243,16 @@ public class MainActivity extends Activity {
                 v.vibrate(VibrationEffect.createWaveform(t, -1));
             } catch (Exception ignored) { }
         }
+        /** 다른 앱(SurPad)을 앞으로 불러낸다. 이미 켜져 있으면 새로 시작하지 않고 그 화면 그대로 앞으로 나온다 */
+        @JavascriptInterface public boolean openApp(String pkg) {
+            try {
+                Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+                if (i == null) return false;
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                runOnUiThread(() -> { try { startActivity(i); } catch (Exception ignored) { } });
+                return true;
+            } catch (Exception e) { return false; }
+        }
         @JavascriptInterface public String version() {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
         }
