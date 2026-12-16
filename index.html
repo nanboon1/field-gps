@@ -206,6 +206,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
           <div><label for="bsSite">관리번호</label><input id="bsSite" list="bsSites" placeholder="번호만 (예: 12 → BT-12)" autocomplete="off"><datalist id="bsSites"></datalist></div>
           <div><label for="bsPre">점 이름 앞</label><input id="bsPre" value="BT" autocomplete="off"></div>
         </div>
+        <div class="jobs" id="bsSiteBtns"></div>
         <div class="bs-kind" id="bsKind">
           <button data-k="O" aria-pressed="false">오수받이<small>기준점 · 먼저</small></button>
           <button data-k="K" aria-pressed="true">K</button>
@@ -632,6 +633,8 @@ function bsDistUpd(){const L=bsPts(),o=L.filter(p=>p.kind==='O').pop(),l=o||L[L.
 function renderBs(){
   $('bsSite').value=cfg.bsSite||'';$('bsPre').value=cfg.bsPre||'';
   const sites=[...new Set(P.filter(p=>p.site).map(p=>p.site))];$('bsSites').innerHTML=sites.map(s=>`<option value="${esc(s)}">`).join('');
+  {const last={};P.forEach(p=>{if(p.site)last[p.site]=p.t});const oth=sites.filter(x=>x!==cfg.bsSite).sort((a,b)=>last[a]<last[b]?1:-1).slice(0,4);
+  $('bsSiteBtns').innerHTML=oth.map(x=>`<button data-s="${esc(x)}">${esc(x)}<small>점 ${P.filter(p=>p.site===x).length}개</small></button>`).join('')}
   document.querySelectorAll('#bsKind button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===cfg.bsKind));
   const L=bsPts();
   $('bsNext').textContent=cfg.bsSite?bsName(cfg.bsKind):'관리번호를 넣으세요';$('bsNext').style.fontSize=cfg.bsSite?'':'26px';
@@ -641,6 +644,7 @@ function renderBs(){
   $('bsList').innerHTML=L.length?L.map(p=>{const i=P.indexOf(p);const ck=i in bsChk?bsChk[i]:(anyUnsent?!p.sent:true);
     return `<li><div><div class="nm"><input type="checkbox" data-ck="${i}" ${ck?'checked':''} aria-label="${esc(p.name)} 보내기">${'<span class="kc '+p.kind+'">'+KN[p.kind]+'</span>'}${p.brk?'<span class="brk">┣ 추가 라인 </span>':''}${esc(p.name)} ${p.sent?'<span class="sent">✓ 보냄</span>':''}</div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t.slice(11,16))}</div></div><div class="row" style="flex-wrap:nowrap"><button data-re="${i}">다시</button><button data-dl="${i}" aria-label="삭제">✕</button></div></li>`}).reverse().join(''):'<li class="empty">'+(cfg.bsKind==='C'?'연결관만 찍는 번호입니다. 바로 저장하세요':'관리번호를 넣고 오수받이부터 저장하세요')+'</li>'}
 $('bsSite').onchange=()=>{cfg.bsBrkNext=false;let v=$('bsSite').value.trim();if(/^\d+$/.test(v))v=(cfg.bsPre||'BT')+'-'+v;cfg.bsSite=v;clr(bsChk);save('cfg',cfg);renderBs()};
+$('bsSiteBtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.bsBrkNext=false;cfg.bsSite=b.dataset.s;clr(bsChk);save('cfg',cfg);renderBs()};
 $('bsPre').onchange=()=>{cfg.bsPre=$('bsPre').value.trim();save('cfg',cfg);renderBs()};
 $('bsBrk').onclick=()=>{cfg.bsBrkNext=!cfg.bsBrkNext;save('cfg',cfg);renderBs();if(cfg.bsBrkNext)toast('다음에 찍는 점부터 추가 라인으로 나뉩니다')};
 $('bsKind').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.bsKind=b.dataset.k;save('cfg',cfg);renderBs()};
