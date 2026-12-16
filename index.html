@@ -633,8 +633,8 @@ function bsDistUpd(){const L=bsPts(),o=L.filter(p=>p.kind==='O').pop(),l=o||L[L.
 function renderBs(){
   $('bsSite').value=cfg.bsSite||'';$('bsPre').value=cfg.bsPre||'';
   const sites=[...new Set(P.filter(p=>p.site).map(p=>p.site))];$('bsSites').innerHTML=sites.map(s=>`<option value="${esc(s)}">`).join('');
-  {const last={};P.forEach(p=>{if(p.site)last[p.site]=p.t});const oth=sites.filter(x=>x!==cfg.bsSite).sort((a,b)=>last[a]<last[b]?1:-1).slice(0,4);
-  $('bsSiteBtns').innerHTML=oth.map(x=>`<button data-s="${esc(x)}">${esc(x)}<small>점 ${P.filter(p=>p.site===x).length}개</small></button>`).join('')}
+  {const last={};P.forEach(p=>{if(p.site)last[p.site]=p.t});const td=new Date().toLocaleDateString('sv-SE');const oth=sites.filter(x=>x!==cfg.bsSite&&String(last[x]).slice(0,10)===td).sort((a,b)=>last[a]<last[b]?1:-1).slice(0,3);
+  $('bsSiteBtns').innerHTML=oth.map(x=>`<button data-s="${esc(x)}">${esc(x)}<small>오늘 찍던 번호</small></button>`).join('')}
   document.querySelectorAll('#bsKind button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===cfg.bsKind));
   const L=bsPts();
   $('bsNext').textContent=cfg.bsSite?bsName(cfg.bsKind):'관리번호를 넣으세요';$('bsNext').style.fontSize=cfg.bsSite?'':'26px';
