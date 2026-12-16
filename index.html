@@ -91,17 +91,17 @@ h2{font-size:20px;margin:0 0 10px;line-height:1.2}
 .jobs button.on{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
 .jobs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.jobs button{min-height:48px;padding:6px 12px;text-align:left;line-height:1.2}.jobs button small{display:block;font-size:12px;opacity:.75;font-weight:600}
 .jobnow{margin-top:8px;font-size:14px}
-.bs-kind{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;margin-top:10px}
+.bs-kind{display:grid;grid-template-columns:1.25fr 1fr 1fr 1.15fr;gap:8px;margin-top:10px}
 .bs-kind button{min-height:84px;font-size:30px;font-weight:900;border-width:3px;line-height:1.1}
 .bs-kind button small{display:block;font-size:13px;font-weight:600;opacity:.75}
-.bs-kind button[data-k=O]{font-size:22px}
+.bs-kind button[data-k=O]{font-size:22px}.bs-kind button[data-k=C]{font-size:21px;padding:0 2px}
 .bs-kind button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 #bsBrk{white-space:nowrap;padding:0 8px;display:flex;align-items:center;justify-content:center;gap:6px;line-height:1.15}#bsBrk .ico{width:26px;height:26px;flex:none}
 #bsBrk[aria-pressed=true]{border-style:solid;border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--card))}
 .brk{color:var(--acc);font-weight:800;font-size:12px}
 .bs-next{text-align:center;margin-top:10px}.bs-next b{display:block;font-size:40px;line-height:1.1}
 .kc{display:inline-block;min-width:30px;text-align:center;border-radius:6px;padding:0 6px;font-size:12px;font-weight:800;background:var(--line);margin-right:4px}
-.kc.O{background:#c45a66;color:#fff}.kc.K{background:#9b2c8a;color:#fff}.kc.W{background:#e26d5a;color:#fff}
+.kc.O{background:#c45a66;color:#fff}.kc.K{background:#9b2c8a;color:#fff}.kc.W{background:#e26d5a;color:#fff}.kc.C{background:#2f6f4f;color:#fff}
 .sent{color:var(--ok);font-size:12px;font-weight:800}
 .list input[type=checkbox]{width:26px;height:26px;min-height:0;margin:0 8px 0 0;vertical-align:middle}
 /* 지도 */
@@ -210,6 +210,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
           <button data-k="O" aria-pressed="false">오수받이<small>기준점 · 먼저</small></button>
           <button data-k="K" aria-pressed="true">K</button>
           <button data-k="W" aria-pressed="false">W</button>
+          <button data-k="C" aria-pressed="false">연결관<small>옥외</small></button>
         </div>
         <div class="bs-next small">다음 점 이름<b class="num" id="bsNext">–</b><span id="bsDist"></span></div>
       </div>
@@ -312,7 +313,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
         <div><label for="txh">.scr 글자 높이 (m)</label><input id="txh" inputmode="decimal" value="0.5"></div>
         <div style="grid-column:1/-1"><label for="avg2">점 저장할 때 평균 횟수 (1초에 1회)</label><select id="avg2"><option value="1">1회 (즉시)</option><option value="2">2회 (SurPad 기본과 같음)</option><option value="5">5회</option><option value="10">10회</option><option value="30">30회</option></select></div>
         <div style="grid-column:1/-1"><label for="snd">점 저장할 때 소리</label><select id="snd"><option value="1">켜기 (삐빅)</option><option value="0">끄기</option></select></div>
-        <div style="grid-column:1/-1"><label for="mode">작업 모드 (측량 탭 화면)</label><select id="mode"><option value="gen">일반 측량</option><option value="bs">배수설비 (오수받이 · K · W)</option></select></div>
+        <div style="grid-column:1/-1"><label for="mode">작업 모드 (측량 탭 화면)</label><select id="mode"><option value="gen">일반 측량</option><option value="bs">배수설비 (오수받이 · K · W · 연결관)</option></select></div>
         <div style="grid-column:1/-1"><label for="epsg">좌표계 (SurPad 작업 좌표계와 같게)</label><select id="epsg"><option value="5185">서부원점 EPSG:5185 (125°)</option><option value="5186">중부원점 EPSG:5186 (127°)</option><option value="5187">동부원점 EPSG:5187 (129°)</option><option value="5188">동해원점 EPSG:5188 (131°)</option></select></div>
       </div>
       <div class="row" style="margin-top:10px"><button id="simTog">시뮬레이션 켜기</button><button id="wipe" style="color:var(--bad)">초기화</button></div>
@@ -614,14 +615,14 @@ $('expScr').onclick=()=>out(`측점_${stamp()}.scr`,scr(),'text/plain;charset=ut
 $('cpCsv').onclick=()=>copy(csv().slice(1));$('cpScr').onclick=()=>copy(scr());
 
 /* ── 배수설비 모드 ── */
-const KN={O:'오수받이',K:'K',W:'W'},KP={O:'오수',K:'k',W:'w'};
+const KN={O:'오수받이',K:'K',W:'W',C:'연결관'},KP={O:'오수',K:'k',W:'w',C:'연'};
 if(!cfg.bsPre)cfg.bsPre='BT';if(!cfg.bsKind)cfg.bsKind='K';
 const bsChk={};
 function applyMode(){const on=cfg.mode==='bs';$('bsMode').hidden=!on;$('genSurvey').hidden=on;
   tabs.find(b=>b.dataset.t==='survey').textContent=on?'배수설비':'측량';if(on)renderBs()}
 $('mode').onchange=()=>{cfg.mode=$('mode').value;save('cfg',cfg);applyMode();toast(cfg.mode==='bs'?'측량 탭이 배수설비 화면으로 바뀌었습니다':'일반 측량 화면으로 돌아갑니다')};
 const bsPts=()=>P.filter(p=>p.site&&p.site===cfg.bsSite);
-/* 점 이름: BT + 관리번호 숫자 + k/w 번호 (예: BT107k1, BT107w3), 오수받이는 BT107오수 (두 번째부터 BT107오수2) */
+/* 점 이름: BT + 관리번호 숫자 + k/w/연 번호 (예: BT107k1, BT107w3, BT107연1), 오수받이는 BT107오수 (두 번째부터 BT107오수2) */
 function bsBase(){const s=String(cfg.bsSite||''),m=s.match(/(\d+)(?!.*\d)/);return (cfg.bsPre||'')+(m?m[1]:s.replace(/[^0-9A-Za-z가-힣]/g,''))}
 function bsName(k){const pre=bsBase()+KP[k],re=new RegExp('^'+pre.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\d*)$','i');
   let m=0,any=false;for(const p of bsPts()){const r=String(p.name).match(re);if(r){any=true;m=Math.max(m,r[1]?+r[1]:1)}}
