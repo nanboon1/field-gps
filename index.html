@@ -634,7 +634,7 @@ function renderBs(){
   const sites=[...new Set(P.filter(p=>p.site).map(p=>p.site))];$('bsSites').innerHTML=sites.map(s=>`<option value="${esc(s)}">`).join('');
   document.querySelectorAll('#bsKind button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===cfg.bsKind));
   const L=bsPts();
-  $('bsNext').textContent=cfg.bsSite?bsName(cfg.bsKind):'관리번호 먼저';
+  $('bsNext').textContent=cfg.bsSite?bsName(cfg.bsKind):'관리번호를 넣으세요';$('bsNext').style.fontSize=cfg.bsSite?'':'26px';
   bsDistUpd();
   $('bsRec').disabled=!cfg.bsSite;$('bsBrk').setAttribute('aria-pressed',!!cfg.bsBrkNext);$('bsBrk').innerHTML='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M3 12h7l5-6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="3" cy="12" r="2.6" fill="currentColor"/><path d="M18 13v8M14 17h8" stroke="var(--acc)" stroke-width="2.8" stroke-linecap="round"/></svg>'+(cfg.bsBrkNext?'<span>추가 라인<small style="display:block;font-size:12px;color:var(--acc)">다음 점부터 적용</small></span>':'추가 라인');$('bsCount').textContent=L.length?L.length+'점':'';
   const anyUnsent=L.some(p=>!p.sent);
