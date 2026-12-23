@@ -104,6 +104,16 @@ h2{font-size:20px;margin:0 0 10px;line-height:1.2}
 .kc.O{background:#c45a66;color:#fff}.kc.K{background:#9b2c8a;color:#fff}.kc.W{background:#e26d5a;color:#fff}.kc.C{background:#2f6f4f;color:#fff}
 .sent{color:var(--ok);font-size:12px;font-weight:800}
 .list input[type=checkbox]{width:26px;height:26px;min-height:0;margin:0 8px 0 0;vertical-align:middle}
+/* 측량 화면 작은 지도 (보기 전용) */
+.mini{position:relative;height:176px;border-radius:16px;overflow:hidden;border:2px solid var(--line);background:light-dark(#fff,#0b0d10);margin-bottom:10px}
+.mini canvas{position:absolute;inset:0;width:100%;height:100%}
+.minibtn{position:absolute;right:6px;top:6px;bottom:6px;display:flex;flex-direction:column;gap:6px}
+.minibtn button,.mapall{min-width:64px;min-height:48px;flex:1;font-size:15px;padding:0 4px;line-height:1.15;border-radius:12px;background:var(--card)}
+.minibtn button small,.mapall small{display:block;font-size:12px;font-weight:700;opacity:.8}
+.minibtn button[aria-pressed=true],.mapall[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.minitag{position:absolute;left:8px;top:8px;background:var(--ink);color:var(--bg);font-weight:800;font-size:14px;border-radius:999px;padding:4px 12px;pointer-events:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mapall{position:absolute;left:10px;top:44px;flex:none;min-height:52px;padding:0 12px}
+.useinfo{margin:0 0 8px}.useinfo.full{color:var(--bad);font-weight:800}
 /* 지도 */
 .mapwrap{position:relative;height:calc(100vh - 290px);min-height:320px;border-radius:16px;overflow:hidden;border:2px solid var(--line);background:light-dark(#fff,#0b0d10);touch-action:none}
 .mapwrap canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -200,6 +210,14 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
 
   <!-- 측량 -->
   <section id="t-survey" hidden>
+    <div class="mini" id="mini">
+      <canvas id="mmap" aria-label="지금 찍는 곳 작은 지도. 누르면 지도 탭으로 갑니다"></canvas>
+      <div class="minitag" id="mmTag"></div>
+      <div class="minibtn">
+        <button id="mmDxf" aria-pressed="true">도면<small>켜짐</small></button>
+        <button id="mmAll" aria-pressed="false">전체<small>보기</small></button>
+      </div>
+    </div>
     <div id="bsMode" hidden>
       <div class="card">
         <div class="bs-site">
@@ -265,6 +283,8 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
         <button id="mIn" aria-label="확대">＋</button>
         <button id="mOut" aria-label="축소">－</button>
       </div>
+      <div class="minitag" id="mTag"></div>
+      <button id="mAll" class="mapall" aria-pressed="false">전체<small>보기</small></button>
       <div class="pop" id="pop"></div>
     </div>
     <div class="row" style="margin-top:10px">
@@ -295,6 +315,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
     </div>
     <div class="card">
       <h2>기록한 점 <span class="small num" id="pCount"></span></h2>
+      <p class="small useinfo" id="useInfo"></p>
       <div class="grid2">
         <button class="pri" id="expCsv">CSV 저장 (엑셀)</button>
         <button class="pri" id="expScr">AutoCAD .scr 저장</button>
@@ -306,6 +327,13 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
         <button id="pDel" class="pdel" disabled>선택한 점 지우기</button>
       </div>
       <ul class="list" id="pList" style="margin-top:4px"></ul>
+    </div>
+    <div class="card">
+      <details id="trBox"><summary style="min-height:48px;display:flex;align-items:center;font-weight:800;font-size:18px">지운 점 되살리기 <span class="small num" id="trCount" style="margin-left:8px"></span></summary>
+        <p class="small" style="margin:0 0 6px">지운 점은 30일 동안 여기에 남습니다. 되살리면 원래 있던 번호(현장)로 돌아갑니다. 같은 이름의 점이 이미 있으면 되살리지 않습니다.</p>
+        <ul class="list" id="trList"></ul>
+        <div class="row" style="margin-top:8px"><button class="pri" id="trAll">전부 되살리기</button><button id="trEmpty" style="color:var(--bad)">지운 점 비우기</button></div>
+      </details>
     </div>
     <div class="card">
       <h2>설정</h2>
@@ -371,7 +399,7 @@ $('mYes').onclick=()=>{$('modal').style.display='none';r(true)};$('mNo').onclick
 /* ── 탭 ── */
 const tabs=[...document.querySelectorAll('.tabs button')];
 function show(t){tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
-for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='t-'+t;if(t==='map')requestAnimationFrame(()=>{resize();if(!view)fit()});if(t==='data')renderData();if(t==='survey')renderBs()}
+for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='t-'+t;if(t==='map')requestAnimationFrame(()=>{mapTag();resize();if(!view)fit()});if(t==='survey')requestAnimationFrame(()=>mmDraw(1));if(t==='data')renderData();if(t==='survey')renderBs()}
 tabs.forEach(b=>b.onclick=()=>show(b.dataset.t));
 
 /* ── 위치 수신 ── */
@@ -413,7 +441,7 @@ function tick(){if(!pos){$('age').textContent='';return}const s=(Date.now()-last
 function update(){
   tick();$('cx').textContent=pos?f3(pos.N):'–';$('cy').textContent=pos?f3(pos.E):'–';$('cz').textContent=pos&&pos.Z!=null?f3(pos.Z):'–';
   $('acc').textContent=pos?'정확도 ±'+(pos.acc<1?(pos.acc*100).toFixed(1)+' cm':pos.acc.toFixed(1)+' m'):'정확도 –';
-  renderStake();if(!$('t-map').hidden)draw();if(cfg.mode==='bs'&&!$('t-survey').hidden)bsDistUpd();
+  renderStake();if(!$('t-map').hidden)draw();mmDraw();if(cfg.mode==='bs'&&!$('t-survey').hidden)bsDistUpd();
 }
 function renderStake(){
   if(cfg.ti>=T.length)cfg.ti=Math.max(0,T.length-1);
@@ -535,14 +563,14 @@ const gCur=()=>cfg.gJob?'현장:'+cfg.gJob:gToday();
 const genPts=()=>{const k=gCur();return P.filter(p=>!p.site&&gKey(p)===k)};
 const clr=o=>{for(const k in o)delete o[k]};
 const gChk={};
-function renderRecent(){const L=genPts(),anyUnsent=L.some(p=>!p.sent);$('gCount').textContent=L.length?L.length+'점':'';
+function renderRecent(){requestAnimationFrame(()=>mmDraw(1));const L=genPts(),anyUnsent=L.some(p=>!p.sent);$('gCount').textContent=L.length?L.length+'점':'';
   $('recent').innerHTML=L.length?L.map(p=>{const i=P.indexOf(p),ck=i in gChk?gChk[i]:(anyUnsent?!p.sent:true);
     return `<li><div><div class="nm"><input type="checkbox" data-ck="${i}" ${ck?'checked':''} aria-label="${esc(p.name)} 보내기">${esc(p.name)} <span class="cd">${esc(p.code)}</span> ${p.sent?'<span class="sent">✓ 보냄</span>':''}</div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t.slice(11,16))}</div></div><div class="row" style="flex-wrap:nowrap"><button data-re="${i}">다시</button><button data-dl="${i}" aria-label="삭제">✕</button></div></li>`}).reverse().join(''):(cfg.gJob?'<li class="empty">이 현장에 찍은 점이 없습니다. 위 저장 버튼으로 찍으세요</li>':'<li class="empty">오늘 찍은 점이 없습니다. 위 저장 버튼으로 찍으세요</li>');if(typeof renderJob==='function')renderJob()}
 
 /* ── 데이터 ── */
 function renderData(){
   $('tList').innerHTML=T.length?T.map((t,i)=>`<li class="${i===cfg.ti?'sel':''}"><div><div class="nm">${esc(t.name)}${t.done?' ✓':''}</div><div class="num small">X ${f3(t.N)} · Y ${f3(t.E)}${t.Z!=null?' · Z '+f3(t.Z):''}</div></div><div class="row" style="flex-wrap:nowrap"><button data-go="${i}">측설</button><button data-dt="${i}" aria-label="삭제">✕</button></div></li>`).join(''):'<li class="empty">목표점이 없습니다</li>';
-  $('pCount').textContent=P.length+'점';pSelUi();
+  $('pCount').textContent=P.length+'점';pSelUi();useInfo();renderTrash();
   $('pList').innerHTML=folderHtml();
   $('tol').value=cfg.tol;$('txh').value=cfg.txh;$('epsg').value=cfg.epsg;$('mode').value=cfg.mode||'gen';$('avg2').value=cfg.avg||5;$('snd').value=cfg.snd===0?'0':'1';
 }
@@ -572,14 +600,14 @@ function pSelUi(){const n=pSel.size;$('pSelBar').hidden=!P.length;$('pDel').disa
 $('pList').onclick=async e=>{const t=e.target;
   const gs=t.closest('[data-gs]'),gd=t.closest('[data-gd]'),gk=t.closest('[data-gk]'),go=t.closest('[data-go]');
   if(gs)return siteSave(gs.dataset.gs);
-  if(gd){const k=gd.dataset.gd,I=folders().find(f=>f.k===k).I;if(!await ask(`${fnm(k)}의 점 ${I.length}개를 모두 지웁니다.\n되돌릴 수 없습니다.`))return;
+  if(gd){const k=gd.dataset.gd,I=folders().find(f=>f.k===k).I;if(!await ask(`${fnm(k)}의 점 ${I.length}개를 모두 지웁니다.\n30일 동안 '지운 점 되살리기'에서 되살릴 수 있습니다.`))return;if(!await trashOk(P.filter(p=>gKey(p)===k)))return;
     P=P.filter(p=>gKey(p)!==k);pSel.clear();clr(gChk);clr(bsChk);save('points',P);renderData();renderRecent();renderBs();return toast('지웠습니다')}
   if(gk){const I=folders().find(f=>f.k===gk.dataset.gk).I,all=I.every(i=>pSel.has(i));I.forEach(i=>all?pSel.delete(i):pSel.add(i));return renderData()}
   if(go&&!t.closest('[data-pk]')){const k=go.dataset.go;pOpen.has(k)?pOpen.delete(k):pOpen.add(k);return renderData()}
   const li=t.closest('[data-pk]');if(!li)return;const i=+li.dataset.pk;pSel.has(i)?pSel.delete(i):pSel.add(i);renderData()};
 $('pAll').onchange=()=>{pSel.clear();if($('pAll').checked)P.forEach((_,i)=>pSel.add(i));renderData()};
 $('pDel').onclick=async()=>{const L=[...pSel].sort((a,b)=>b-a);if(!L.length)return;const nm=L.slice().reverse().slice(0,5).map(i=>P[i].name).join(', ')+(L.length>5?` 외 ${L.length-5}점`:'');
-  if(!await ask(`${L.length}점을 지웁니다.\n${nm}\n되돌릴 수 없습니다.`))return;L.forEach(i=>P.splice(i,1));pSel.clear();clr(gChk);clr(bsChk);save('points',P);renderData();renderRecent();renderBs();toast(L.length+'점 지움')};
+  if(!await ask(`${L.length}점을 지웁니다.\n${nm}\n30일 동안 '지운 점 되살리기'에서 되살릴 수 있습니다.`))return;if(!await trashOk(L.map(i=>P[i])))return;L.forEach(i=>P.splice(i,1));pSel.clear();clr(gChk);clr(bsChk);save('points',P);renderData();renderRecent();renderBs();toast(L.length+'점 지움')};
 const num=s=>{const v=parseFloat(String(s).replace(/,/g,''));return isFinite(v)?v:null};
 function addTarget(name,N,E,Z){T.push({name:name||'S'+(T.length+1),N,E,Z:Z??null});save('targets',T)}
 $('addT').onclick=()=>{const N=num($('aX').value),E=num($('aY').value);if(N==null||E==null)return toast('X, Y를 숫자로 입력하세요');
@@ -598,7 +626,7 @@ $('epsg').onchange=async()=>{const nv=+$('epsg').value,diff=P.filter(q=>q.epsg&&
 $('epsgLbl').textContent='EPSG:'+cfg.epsg;
 $('txh').onchange=()=>{cfg.txh=num($('txh').value)||0.5;save('cfg',cfg)};
 $('simTog').onclick=()=>setSim(!sim);$('simOn').onclick=()=>setSim(true);$('retry').onclick=startGps;
-$('wipe').onclick=async()=>{if(await ask('초기화합니다. 기록한 점, 목표점, 도면이 모두 지워집니다. 설정은 남습니다. 되돌릴 수 없습니다.')){T=[];P=[];dxf=null;pSel.clear();['targets','points'].forEach(k=>save(k,[]));try{localStorage.removeItem('gpsui.dxf')}catch{}DB.put('dxf',null).catch(()=>{});renderData();renderRecent();renderBs();update()}};
+$('wipe').onclick=async()=>{if(await ask('초기화합니다. 기록한 점, 목표점, 도면이 모두 지워집니다. 설정은 남습니다.\n기록한 점은 30일 동안 \'지운 점 되살리기\'에 남고, 목표점과 도면은 되돌릴 수 없습니다.')&&await trashOk(P)){T=[];P=[];dxf=null;pSel.clear();['targets','points'].forEach(k=>save(k,[]));try{localStorage.removeItem('gpsui.dxf')}catch{}DB.put('dxf',null).catch(()=>{});renderData();renderRecent();renderBs();update()}};
 
 /* ── 내보내기 ── */
 const stamp=()=>new Date().toLocaleString('sv-SE').slice(0,16).replace(/[-: ]/g,'');
@@ -630,7 +658,7 @@ function bsName(k){const pre=bsBase()+KP[k],re=new RegExp('^'+pre.replace(/[.*+?
   if(k==='O')return any?pre+(m+1):pre;return pre+(m+1)}
 function bsDistUpd(){const L=bsPts(),o=L.filter(p=>p.kind==='O').pop(),l=o||L[L.length-1],nm=l?(o?'오수받이('+l.name+')':'마지막 점('+l.name+')'):'';
   $('bsDist').textContent=!l||!pos?'':l.epsg&&l.epsg!==pos.epsg?nm+'와 좌표계가 달라 거리 표시 안 함':nm+'에서 '+Math.hypot(pos.N-l.N,pos.E-l.E).toFixed(2)+' m'+(l.epsg?'':' (좌표계 기록 없음)')}
-function renderBs(){
+function renderBs(){requestAnimationFrame(()=>mmDraw(1));
   $('bsSite').value=cfg.bsSite||'';$('bsPre').value=cfg.bsPre||'';
   const sites=[...new Set(P.filter(p=>p.site).map(p=>p.site))];$('bsSites').innerHTML=sites.map(s=>`<option value="${esc(s)}">`).join('');
   {const last={};P.forEach(p=>{if(p.site)last[p.site]=p.t});const td=new Date().toLocaleDateString('sv-SE');const oth=sites.filter(x=>x!==cfg.bsSite&&String(last[x]).slice(0,10)===td).sort((a,b)=>last[a]<last[b]?1:-1).slice(0,3);
@@ -666,7 +694,7 @@ function ptListClick(chk,after){return async e=>{const t=e.target.closest('input
   if(r!=null){const q=P[+r];if(!await ask(`${q.name} 자리를 다시 찍습니다. 이름은 그대로, 좌표만 바뀝니다.`))return;if(!await bsOk())return;
     const p=await measure(+cfg.avg||5,t);if(!p)return;if(q.site&&!siteEpOk())return;const bak=JSON.parse(JSON.stringify(q));for(const k of ['sd','zn','src','fix','epsg','obs','obs2'])delete q[k];Object.assign(q,{N:+p.N.toFixed(4),E:+p.E.toFixed(4),Z:p.Z==null?null:+p.Z.toFixed(4),acc:p.acc,n:p.n,sd:+p.sd.toFixed(4),zn:p.zn,src:p.src||'',fix:p.fix||'',epsg:p.epsg||cfg.epsg,...(p.obs?{obs:p.obs,obs2:p.obs2}:{}),t:new Date().toLocaleString('sv-SE'),sent:false,csv:false});
     if(save('points',P,1)){delete chk[r];savedFx(q.name,(zSub(p)||'저장됨').replace('저장됨','다시 저장됨'))}else{for(const k of Object.keys(q))delete q[k];Object.assign(q,bak);failFx(q.name)}after()}
-  if(d!=null&&await ask(`${P[d].name}을(를) 지울까요?`)){P.splice(+d,1);clr(bsChk);clr(gChk);save('points',P);renderBs();renderRecent()}}}
+  if(d!=null&&await ask(`${P[d].name}을(를) 지울까요?`)&&await trashOk([P[+d]])){P.splice(+d,1);clr(bsChk);clr(gChk);save('points',P);renderBs();renderRecent()}}}
 $('bsList').onclick=ptListClick(bsChk,()=>renderBs());
 $('recent').onclick=ptListClick(gChk,()=>renderRecent());
 function bsText(L,head){return (head||`관리번호:${cfg.bsSite.replace(/\s+/g,'')}`)+` 날짜:${new Date().toLocaleDateString('sv-SE')}\n`+
@@ -688,11 +716,19 @@ $('gSend').onclick=()=>sendPts(genPts(),gChk,cfg.gJob?'현장:'+cfg.gJob.replace
 $('gCsv').onclick=async()=>{if(!genPts().length)return toast(cfg.gJob?'이 현장에 찍은 점이 없습니다':'오늘 찍은 점이 없습니다');await siteSave(gCur());renderRecent()};
 
 /* ── 지도 (캔버스, 북쪽 위) ── */
+/* 지도에 보일 점: 기본은 지금 찍는 번호(현장)의 점만. '전체 보기'를 누르면 모든 점 */
+const curK=()=>cfg.mode==='bs'?(cfg.bsSite||''):gCur();
+const curPts=()=>{const k=curK();return k?P.filter(p=>gKey(p)===k):[]};
+const mapPts=()=>{if(cfg.mapAll)return P;const L=curPts();return L.length?L:P};
+function mapTag(){const L=curPts(),k=curK(),all=cfg.mapAll||!L.length;
+  for(const id of['mAll','mmAll']){const b=$(id);b.setAttribute('aria-pressed',!!cfg.mapAll);b.innerHTML=cfg.mapAll?(cfg.mode==='bs'?'이 번호<small>만 보기</small>':'이 현장<small>만 보기</small>'):'전체<small>보기</small>';b.disabled=!L.length&&!cfg.mapAll}
+  const t=all?`전체 · ${P.length}점`:`${fnm(k)} · ${L.length}점`;$('mTag').textContent=t;$('mmTag').textContent=t}
+function setMapAll(v){cfg.mapAll=v;save('cfg',cfg);mapTag();if(!$('t-map').hidden)fit();mmDraw(1)}
 const cv=$('map'),cx=cv.getContext('2d');let view=null,W=0,H=0;
 function resize(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);draw()}
 new ResizeObserver(resize).observe($('mapwrap'));
 const sp=(E,N)=>[W/2+(E-view.E)*view.s,H/2-(N-view.N)*view.s];
-function fit(){const pts=[...T,...P];if(pos)pts.push(pos);if(dxf&&!T.length&&!P.length&&!pos&&dxf.L.length){const xs=dxf.L.map(l=>l.bb[0]).sort((a,b)=>a-b),ys=dxf.L.map(l=>l.bb[1]).sort((a,b)=>a-b),q=(A,f)=>A[Math.floor((A.length-1)*f)];pts.push({E:q(xs,.02),N:q(ys,.02)},{E:q(xs,.98),N:q(ys,.98)})}
+function fit(){const pts=[...T,...mapPts()];if(pos)pts.push(pos);if(dxf&&!T.length&&!P.length&&!pos&&dxf.L.length){const xs=dxf.L.map(l=>l.bb[0]).sort((a,b)=>a-b),ys=dxf.L.map(l=>l.bb[1]).sort((a,b)=>a-b),q=(A,f)=>A[Math.floor((A.length-1)*f)];pts.push({E:q(xs,.02),N:q(ys,.02)},{E:q(xs,.98),N:q(ys,.98)})}
   if(!pts.length){view={E:198053,N:551862,s:2};return draw()}
   let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(const p of pts){a=Math.min(a,p.E);b=Math.max(b,p.E);c=Math.min(c,p.N);d=Math.max(d,p.N)}
   view={E:(a+b)/2,N:(c+d)/2,s:Math.min(400,Math.min((W-80)/Math.max(b-a,1),(H-80)/Math.max(d-c,1)))};draw()}
@@ -707,7 +743,7 @@ function draw(){if(!view||!W)return;const st=getComputedStyle(document.body),ink
         const[x,y]=sp(t[0],t[1]);cx.save();cx.translate(x,y);if(t[3])cx.rotate(-t[3]*Math.PI/180);cx.font=Math.min(hp,40).toFixed(1)+'px Pretendard,sans-serif';cx.fillText(t[4],0,0);cx.restore()}}
     cx.globalAlpha=1}
   cx.font='600 13px Pretendard,sans-serif';
-  P.forEach(p=>{const[x,y]=sp(p.E,p.N);cx.fillStyle='#2b6fd6';cx.beginPath();cx.arc(x,y,4,0,7);cx.fill();if(view.s>8)cx.fillText(p.name,x+6,y-6)});
+  mapPts().forEach(p=>{const[x,y]=sp(p.E,p.N);cx.fillStyle='#2b6fd6';cx.beginPath();cx.arc(x,y,4,0,7);cx.fill();if(view.s>8)cx.fillText(p.name,x+6,y-6)});
   T.forEach((t,i)=>{const[x,y]=sp(t.E,t.N),sel=i===cfg.ti;cx.fillStyle=t.done?'#0a9d4a':sel?'#ff5a00':ink;cx.beginPath();cx.moveTo(x,y-(sel?11:8));cx.lineTo(x+(sel?9:7),y+(sel?7:5));cx.lineTo(x-(sel?9:7),y+(sel?7:5));cx.closePath();cx.fill();cx.fillText(t.name,x+10,y+4)});
   if(pos){const[x,y]=sp(pos.E,pos.N),t=T[cfg.ti];if(t){const[a,b]=sp(t.E,t.N);cx.strokeStyle='#ff5a00';cx.setLineDash([6,5]);cx.lineWidth=2;cx.beginPath();cx.moveTo(x,y);cx.lineTo(a,b);cx.stroke();cx.setLineDash([])}
     cx.fillStyle='rgba(255,90,0,.15)';cx.beginPath();cx.arc(x,y,Math.max(pos.acc*view.s,0),0,7);cx.fill();cx.fillStyle='#ff5a00';cx.strokeStyle='#fff';cx.lineWidth=3;cx.beginPath();cx.arc(x,y,8,0,7);cx.fill();cx.stroke()}
@@ -719,7 +755,7 @@ cv.onpointermove=e=>{if(!pts.has(e.pointerId)||!view)return;const p=pts.get(e.po
   pts.set(e.pointerId,[e.offsetX,e.offsetY]);if(pts.size===2&&pinch){const[a,b]=[...pts.values()];view.s=Math.max(.01,Math.min(2000,pinch.s*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d))}else if(pts.size===1){view.E-=dx/view.s;view.N+=dy/view.s}draw()};
 cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(e.type==='pointerup'&&moved<8&&pts.size===0)tap(e.offsetX,e.offsetY)};
 cv.onwheel=e=>{e.preventDefault();view.s=Math.max(.01,Math.min(2000,view.s*(e.deltaY<0?1.2:1/1.2)));draw()};
-$('mIn').onclick=()=>{view.s*=1.5;draw()};$('mOut').onclick=()=>{view.s/=1.5;draw()};$('mFit').onclick=fit;
+$('mIn').onclick=()=>{view.s*=1.5;draw()};$('mOut').onclick=()=>{view.s/=1.5;draw()};$('mFit').onclick=fit;$('mAll').onclick=()=>setMapAll(!cfg.mapAll);
 $('mMe').onclick=()=>{if(!pos)return toast('위치가 없습니다');view.E=pos.E;view.N=pos.N;view.s=Math.max(view.s,40);draw()};
 function tap(x,y){const pop=$('pop');let best=null,bd=28;
   T.forEach((t,i)=>{const[a,b]=sp(t.E,t.N),d=Math.hypot(a-x,b-y);if(d<bd){bd=d;best={t:i}}});
@@ -796,6 +832,63 @@ document.addEventListener('visibilitychange',keepAwake);document.addEventListene
 /* ── 시작 ── */
 renderRecent();applyMode();
 /* 실제 현장 앱(github.io)에서는 시뮬레이션을 쓰지 않음: 가짜 좌표가 기록되는 사고 방지. 미리보기에서만 보임 */
+
+/* ── 지운 점 되살리기: 지운 점을 30일 동안 따로 보관 (기록한 점 저장소와는 별도) ── */
+var TR=load('trash',[]);if(!Array.isArray(TR))TR=[];
+const tms=t=>+new Date(String(t).replace(' ','T'));
+function toTrash(L){if(!L.length)return true;const at=new Date().toLocaleString('sv-SE'),old=TR,lim=Date.now()-30*864e5;
+  TR=[...TR.filter(p=>tms(p.del)>lim),...L.map(p=>({...p,del:at}))];if(save('trash',TR,1))return true;
+  TR=L.map(p=>({...p,del:at}));if(save('trash',TR,1))return true;TR=old;return false}
+async function trashOk(L){if(toTrash(L))return true;return ask('지운 점을 보관할 공간이 부족합니다.\n지금 지우면 되살릴 수 없습니다. 그래도 지울까요?',null,'그래도 지우기','취소')}
+function renderTrash(){if(!TR)return;const lim=Date.now()-30*864e5;TR=TR.filter(p=>tms(p.del)>lim);$('trCount').textContent=TR.length?TR.length+'점':'없음';
+  $('trAll').disabled=$('trEmpty').disabled=!TR.length;if(!$('trBox').open){$('trList').innerHTML='';return}
+  const I=TR.map((_,i)=>i).reverse().slice(0,300);
+  $('trList').innerHTML=TR.length?I.map(i=>{const p=TR[i];return`<li><div><div class="nm">${esc(p.name)} <span class="cd">${esc(fnm(gKey(p)))}</span></div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''}</div><div class="small">찍은 때 ${esc(String(p.t).slice(5,16))} · 지운 때 ${esc(String(p.del).slice(5,16))}</div></div><div class="row" style="flex-wrap:nowrap"><button data-tr="${i}">되살리기</button></div></li>`}).join('')+(TR.length>300?`<li class="empty">최근에 지운 300점만 보입니다 (전체 ${TR.length}점)</li>`:''):'<li class="empty">지운 점이 없습니다</li>'}
+function restore(I){const bakP=P.slice(),bakT=TR.slice();let n=0,skip=0;
+  I.slice().sort((a,b)=>b-a).forEach(i=>{const{del,...p}=TR[i];if(P.some(x=>x.name===p.name&&gKey(x)===gKey(p))){skip++;return}
+    const at=P.findIndex(x=>String(x.t)>String(p.t));if(at<0)P.push(p);else P.splice(at,0,p);TR.splice(i,1);n++});
+  if(n&&!save('points',P,1)){P=bakP;TR=bakT;toast('저장 공간이 부족해 되살리지 못했습니다');return}
+  save('trash',TR,1);pSel.clear();clr(gChk);clr(bsChk);renderData();renderRecent();renderBs();
+  toast(n?`${n}점 되살림${skip?` · 같은 이름이 있어 ${skip}점은 그대로 둠`:''}`:(skip?'같은 이름의 점이 이미 있어 되살리지 않았습니다':'되살릴 점이 없습니다'))}
+$('trBox').ontoggle=renderTrash;
+$('trList').onclick=e=>{const b=e.target.closest('[data-tr]');if(b&&TR[+b.dataset.tr])restore([+b.dataset.tr])};
+$('trAll').onclick=async()=>{if(TR.length&&await ask(`지운 점 ${TR.length}개를 전부 되살릴까요?`,null,'되살리기','취소'))restore(TR.map((_,i)=>i))};
+$('trEmpty').onclick=async()=>{if(TR.length&&await ask(`지운 점 ${TR.length}개를 완전히 없앱니다.\n되돌릴 수 없습니다.`)){TR=[];save('trash',TR,1);renderData();toast('지운 점을 비웠습니다')}};
+/* ── 저장된 점 수·사용량 (어림값: 브라우저 저장소 한도를 약 500만 글자로 봄. 도면은 따로 저장되어 빠짐) ── */
+function useInfo(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||'').length}}catch{}
+  const cap=5e6,per=P.length?Math.max(120,JSON.stringify(P).length/P.length):300,pct=n/cap*100,left=Math.max(0,Math.floor((cap-n)/per/100)*100),e=$('useInfo');
+  e.textContent=`저장된 점 ${P.length.toLocaleString()}개 · 저장 공간 약 ${pct<1?pct.toFixed(1):Math.round(pct)}% 사용 · 앞으로 약 ${left.toLocaleString()}점 더 저장 가능 (어림값)`+(pct>=80?' · 공간이 얼마 안 남았습니다. 파일로 저장한 뒤 오래된 번호를 지워 주세요':'');
+  e.classList.toggle('full',pct>=80)}
+/* ── 측량 화면 작은 지도: 보기 전용. 내 위치와 지금 찍는 번호(현장)의 점에 자동으로 맞춘다. 누르면 지도 탭으로 ── */
+var mm=$('mmap'),mx=mm.getContext('2d'),mW=0,mH=0,mmAt=0;
+const KCOL={O:'#c45a66',K:'#9b2c8a',W:'#e26d5a',C:'#2f6f4f'};
+function mmSize(){const r=mm.getBoundingClientRect(),d=devicePixelRatio||1;if(!r.width)return;mW=r.width;mH=r.height;mm.width=mW*d;mm.height=mH*d;mx.setTransform(d,0,0,d,0,0);mmDraw(1)}
+new ResizeObserver(mmSize).observe($('mini'));
+function mmDraw(force){if(!mx||!mW||$('t-survey').hidden)return;const now=Date.now();if(!force&&now-mmAt<700)return;mmAt=now;
+  const ink=getComputedStyle(document.body).color,bg=getComputedStyle($('mini')).backgroundColor,cur=curPts(),all=cfg.mapAll||!cur.length,oth=all?P.filter(p=>!cur.includes(p)):[];
+  mapTag();const on=cfg.miniDxf!==0;$('mmDxf').setAttribute('aria-pressed',on&&!!dxf);$('mmDxf').innerHTML='도면<small>'+(dxf?(on?'켜짐':'꺼짐'):'없음')+'</small>';$('mmDxf').disabled=!dxf;
+  const fp=[...cur,...oth];if(pos)fp.push(pos);
+  let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(const p of fp){a=Math.min(a,p.E);b=Math.max(b,p.E);c=Math.min(c,p.N);d=Math.max(d,p.N)}
+  mx.clearRect(0,0,mW,mH);mx.font='700 13px Pretendard,sans-serif';mx.lineJoin='round';
+  if(!fp.length){mx.fillStyle=ink;mx.globalAlpha=.6;mx.fillText('위치를 받으면 여기에 표시됩니다',12,mH/2+20);mx.globalAlpha=1;return}
+  const padR=80,aw=mW-padR,v={E:(a+b)/2,N:(c+d)/2,s:Math.min(45,Math.min((aw-70)/Math.max(b-a,1),(mH-84)/Math.max(d-c,1)))};
+  const sp=(E,N)=>[aw/2+(E-v.E)*v.s,mH/2+10-(N-v.N)*v.s];
+  if(dxf&&on){const e0=v.E-aw/2/v.s,e1=v.E+(aw/2+padR)/v.s,n0=v.N-(mH/2)/v.s,n1=v.N+(mH/2+10)/v.s,px=1/v.s;mx.strokeStyle=ink;mx.globalAlpha=.45;mx.lineWidth=1;mx.beginPath();
+    for(const l of dxf.L){const bb=l.bb;if(bb[2]<e0||bb[0]>e1||bb[3]<n0||bb[1]>n1)continue;if(bb[2]-bb[0]<px&&bb[3]-bb[1]<px)continue;const q=l.q;let[x,y]=sp(q[0][0],q[0][1]);mx.moveTo(x,y);for(let i=1;i<q.length;i++){[x,y]=sp(q[i][0],q[i][1]);mx.lineTo(x,y)}}
+    mx.stroke();if(dxf.X.length){mx.fillStyle=ink;mx.globalAlpha=.6;let k=0;for(const t of dxf.X){const hp=t[2]*v.s;if(hp<7)continue;if(t[0]<e0-50||t[0]>e1||t[1]<n0||t[1]>n1+5)continue;if(++k>300)break;const[x,y]=sp(t[0],t[1]);mx.save();mx.translate(x,y);if(t[3])mx.rotate(-t[3]*Math.PI/180);mx.font=Math.min(hp,22).toFixed(1)+'px Pretendard,sans-serif';mx.fillText(t[4],0,0);mx.restore()}}
+    mx.globalAlpha=1;mx.font='700 13px Pretendard,sans-serif'}
+  const lab=(t,x,y,col)=>{mx.lineWidth=4;mx.strokeStyle=bg;mx.strokeText(t,x,y);mx.fillStyle=col;mx.fillText(t,x,y)};
+  if(oth.length){const seen={};oth.forEach(p=>{const[x,y]=sp(p.E,p.N);mx.fillStyle='#8a9099';mx.beginPath();mx.arc(x,y,4,0,7);mx.fill();const k=gKey(p);if(!seen[k]&&oth.length<400){seen[k]=1;lab(fnm(k),x+7,y-7,'#6b7078')}})}
+  const base=cfg.mode==='bs'?bsBase():'',last=cur[cur.length-1],few=cur.length<=60;
+  cur.forEach(p=>{const[x,y]=sp(p.E,p.N),k=KCOL[p.kind]||'#2b6fd6';
+    if(p===last&&now-tms(p.t)<60000){mx.strokeStyle='#ff5a00';mx.lineWidth=3;mx.beginPath();mx.arc(x,y,13,0,7);mx.stroke()}
+    mx.fillStyle=k;mx.strokeStyle='#fff';mx.lineWidth=2;mx.beginPath();if(p.kind==='O')mx.rect(x-7,y-7,14,14);else mx.arc(x,y,7,0,7);mx.fill();mx.stroke();
+    if(few||p===last){const nm=String(p.name);lab(base&&nm.startsWith(base)&&nm.length>base.length?nm.slice(base.length):nm,x+10,y-8,k)}});
+  if(pos){const[x,y]=sp(pos.E,pos.N);mx.fillStyle='rgba(255,90,0,.15)';mx.beginPath();mx.arc(x,y,Math.max(pos.acc*v.s,16),0,7);mx.fill();mx.fillStyle='#ff5a00';mx.strokeStyle='#fff';mx.lineWidth=3;mx.beginPath();mx.arc(x,y,8,0,7);mx.fill();mx.stroke();lab('내 위치',x+12,y+16,'#ff5a00')}
+  const m=[0.5,1,2,5,10,20,50,100,200,500,1000,2000,5000].find(u=>u*v.s>=50)||5000;mx.fillStyle=ink;mx.fillRect(10,mH-14,m*v.s,4);mx.font='600 12px Pretendard,sans-serif';mx.fillText(m+' m',10,mH-20);mx.fillText('북 ↑',aw-34,mH-12)}
+$('mmDxf').onclick=()=>{cfg.miniDxf=cfg.miniDxf===0?1:0;save('cfg',cfg);mmDraw(1)};
+$('mmAll').onclick=()=>setMapAll(!cfg.mapAll);
+mm.onclick=()=>{show('map');requestAnimationFrame(()=>{resize();fit()})};
 const SIM_OK=!/github\.io$/i.test(location.hostname);
 if(!SIM_OK){cfg.sim=false;save('cfg',cfg);$('simOn').hidden=true;$('simTog').hidden=true}
 if(cfg.sim)setSim(true);else startGps();
