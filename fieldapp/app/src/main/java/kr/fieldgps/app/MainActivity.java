@@ -79,6 +79,8 @@ public class MainActivity extends Activity {
         s.setGeolocationEnabled(true);
         s.setAllowFileAccess(false);
         s.setMediaPlaybackRequiresUserGesture(true);
+        // 배경지도(오픈스트리트맵) 이용 정책: 어떤 앱인지 알 수 있는 이름을 붙여 접속한다
+        s.setUserAgentString(s.getUserAgentString() + " FieldGPS/" + appVersion() + " (kr.fieldgps.app)");
         web.addJavascriptInterface(new Bridge(), "FieldApp");
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
@@ -213,6 +215,30 @@ public class MainActivity extends Activity {
                 toast("저장 실패: " + e.getMessage());
             }
         }
+        /** 다운로드/<폴더>/<이름> 파일 내용을 base64로 돌려준다. 없거나 읽을 수 없으면 빈 글자 (덮어쓰기 전에 예전 파일 확인용) */
+        @JavascriptInterface public String readFileIn(String dir, String name) {
+            String safe = name.replaceAll("[\\\\/:*?\"<>|]", "_");
+            String sub = dir.replaceAll("[\\\\/:*?\"<>|.]", "_");
+            try {
+                if (Build.VERSION.SDK_INT >= 29) {
+                    String rel = Environment.DIRECTORY_DOWNLOADS + "/" + sub + "/";
+                    try (android.database.Cursor c = getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                            new String[]{MediaStore.MediaColumns._ID},
+                            MediaStore.MediaColumns.RELATIVE_PATH + "=? AND " + MediaStore.MediaColumns.DISPLAY_NAME + "=?",
+                            new String[]{rel, safe}, null)) {
+                        if (c == null || !c.moveToFirst()) return "";
+                        Uri uri = android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0));
+                        try (InputStream in = getContentResolver().openInputStream(uri)) {
+                            return in == null ? "" : Base64.encodeToString(readAll(in), Base64.NO_WRAP);
+                        }
+                    }
+                } else {
+                    File f = new File(new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), sub), safe);
+                    if (!f.exists()) return "";
+                    try (InputStream in = new java.io.FileInputStream(f)) { return Base64.encodeToString(readAll(in), Base64.NO_WRAP); }
+                }
+            } catch (Exception e) { return ""; }
+        }
         @JavascriptInterface public void share(String text) {
             Intent i = new Intent(Intent.ACTION_SEND);
             i.setType("text/plain");
@@ -256,6 +282,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String version() {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
         }
+    }
+
+    private String appVersion() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
     }
 
     private void toast(String m) { runOnUiThread(() -> Toast.makeText(this, m, Toast.LENGTH_LONG).show()); }

@@ -69,6 +69,17 @@ h2{font-size:20px;margin:0 0 10px;line-height:1.2}
 .psel input,.list li.pk input{width:26px;height:26px;accent-color:var(--bad);flex:none}
 .pdel{min-height:52px;font-size:17px;font-weight:800;color:var(--bad);border-color:var(--bad)}
 .pdel:not(:disabled){background:var(--bad);color:#fff}.pdel:disabled{opacity:.45}
+.ptb{flex-wrap:nowrap!important;gap:6px}.ptb>*{flex:0 0 auto}.ptb [data-dl]{margin-left:10px}
+.renbar:empty{display:none}.renbar{margin:4px 0 6px}.renbar.on{background:light-dark(#e9f1ff,#1c2a40);border:2px solid light-dark(#b9cdf2,#3a5078);border-radius:14px;padding:10px}
+.renon{width:100%;min-height:48px;font-weight:800}.renon small{font-weight:600;opacity:.75;margin-left:6px}
+.renhd{font-weight:800;margin-bottom:8px}.renrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px}.renrow button{min-height:52px;padding:0 12px}
+.list li.pk.rk input{accent-color:#2b6fd6}.list li.pk.rk.on{background:light-dark(#e9f1ff,#1c2a40)}
+.pren{grid-column:auto;min-height:52px;font-size:17px;font-weight:800}.pren:not(:disabled){background:var(--ink);border-color:var(--ink);color:var(--bg)}.pren:disabled{opacity:.45}
+/* 위치 안내가 떠 있을 때는 안내를 낮게, 작은 지도를 줄여 저장 버튼이 가려지지 않게 한다 */
+#gpsNote{padding:10px 12px}#gpsNote p{margin:2px 0 8px!important}#gpsNote button{min-height:46px}
+#gpsNote:not([hidden])~#t-survey .mini,#spLost:not([hidden])~#t-survey .mini{height:96px}
+#gpsNote:not([hidden])~#t-survey .minibtn,#spLost:not([hidden])~#t-survey .minibtn{flex-direction:row;bottom:auto}
+#gpsNote:not([hidden])~#t-survey .minibtn button,#spLost:not([hidden])~#t-survey .minibtn button{min-height:40px}
 .list li.pk{grid-template-columns:auto minmax(0,1fr);cursor:pointer}.list li.pk.on{background:color-mix(in srgb,var(--bad) 10%,transparent)}
 .list li.fd{display:block;padding:0;border-top:2px solid var(--line)}
 .fdh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 4px;cursor:pointer}
@@ -114,6 +125,16 @@ h2{font-size:20px;margin:0 0 10px;line-height:1.2}
 .minitag{position:absolute;left:8px;top:8px;background:var(--ink);color:var(--bg);font-weight:800;font-size:14px;border-radius:999px;padding:4px 12px;pointer-events:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mapall{position:absolute;left:10px;top:44px;flex:none;min-height:52px;padding:0 12px}
 .useinfo{margin:0 0 8px}.useinfo.full{color:var(--bad);font-weight:800}
+/* 배경지도 (오픈스트리트맵, 참고용) */
+.baseattr{position:absolute;left:0;bottom:0;font-size:10px;line-height:1;padding:2px 5px;background:#ffffffcc;color:#333;border-top-right-radius:6px;pointer-events:none}
+.mini .baseattr{left:118px;border-radius:6px 6px 0 0}
+.basemsg{position:absolute;left:8px;top:40px;background:#fff3cd;color:#5c4400;border:1.5px solid #c98a00;font-weight:800;font-size:13px;border-radius:10px;padding:4px 10px;pointer-events:none;max-width:70%;white-space:nowrap}
+.mapwrap .basemsg{left:10px;top:168px}
+#mBase{top:104px}
+#gpsNote:not([hidden])~#t-survey .mini #mmAll,#spLost:not([hidden])~#t-survey .mini #mmAll{display:none}
+/* 초기화 경고 */
+.modal.danger .card{border:3px solid var(--bad)}.modal.danger #mMsg{color:var(--bad)}
+.modal.danger #mYes{background:var(--bad);border-color:var(--bad);color:#fff}.modal.danger #mYes:disabled{opacity:.35}
 /* 지도 */
 .mapwrap{position:relative;height:calc(100vh - 290px);min-height:320px;border-radius:16px;overflow:hidden;border:2px solid var(--line);background:light-dark(#fff,#0b0d10);touch-action:none}
 .mapwrap canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -142,7 +163,12 @@ h2{font-size:20px;margin:0 0 10px;line-height:1.2}
 .savedfx small{display:block;font-size:20px;font-weight:800;opacity:.95}
 .rec.okfx{background:var(--ok,#14a44d)!important;border-color:var(--ok,#14a44d)!important;color:#fff!important}
 .modal{position:fixed;top:0;left:0;right:0;bottom:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
-.modal .card{max-width:420px;width:100%}
+.modal .card{max-width:420px;width:100%;max-height:92vh;overflow:auto}
+/* 설정의 작업 모드: 처음 쓰는 사람이 찾기 쉽게 옅은 바탕색과 그림자만 준다 */
+.modebox{grid-column:1/-1;background:light-dark(#e9f1ff,#1c2a40);border:2px solid light-dark(#b9cdf2,#3a5078);border-radius:14px;padding:10px 12px 12px;box-shadow:0 2px 8px light-dark(#2b6fd624,#0006)}
+.modebox label{color:light-dark(#1f3f7a,#c5d8ff);font-weight:800}.modebox select{border-color:light-dark(#8fb0e8,#52709f);font-weight:800}
+#mOpts{display:grid;gap:8px;margin-top:6px}#mOpts[hidden]{display:none}#mOpts button{min-height:56px;font-size:18px;font-weight:800;text-align:left;padding:0 14px}#mOpts small{display:block;font-size:13px;font-weight:600;opacity:.75}
+#mInp{width:100%;min-height:56px;font-size:22px;font-weight:800;margin-top:4px}
 textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
 @media(min-width:720px){.nav{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)}.comp{grid-column:1;grid-row:1/3;max-height:none}.dist{grid-column:2/4}}
 @media(prefers-reduced-motion:reduce){.toast,.savedfx{transition:none}}
@@ -213,7 +239,10 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
     <div class="mini" id="mini">
       <canvas id="mmap" aria-label="지금 찍는 곳 작은 지도. 누르면 지도 탭으로 갑니다"></canvas>
       <div class="minitag" id="mmTag"></div>
+      <div class="baseattr" id="mmAttr" hidden>© OpenStreetMap · 참고용</div>
+      <div class="basemsg" id="bmMsg" hidden></div>
       <div class="minibtn">
+        <button id="mmBase" aria-pressed="false">지도<small>꺼짐</small></button>
         <button id="mmDxf" aria-pressed="true">도면<small>켜짐</small></button>
         <button id="mmAll" aria-pressed="false">전체<small>보기</small></button>
       </div>
@@ -241,9 +270,10 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
       <div class="card" style="margin-top:12px">
         <h2>이 관리번호의 점 <span class="small num" id="bsCount"></span></h2>
         <p class="small" style="margin:0 0 6px">체크한 점만 보냅니다. 아직 안 보낸 점은 자동으로 체크됩니다.</p>
+        <div class="renbar" id="bsRenBar"></div>
         <ul class="list" id="bsList"></ul>
         <button id="bsCsv" style="width:100%;margin-top:10px">SurPad용 파일 만들기 (가져오기용 CSV)</button>
-        <p class="small" style="margin:6px 0 0">이 관리번호의 점 전부(다른 날 찍은 점 포함)를 <b>점명,N,E,높이</b> 형식(한글 CP949) 한 파일로 저장합니다. 앱: 다운로드/현장GPS/번호.csv (같은 번호는 덮어씀). SurPad/Input 폴더로 옮겨 SurPad에서 가져오세요.</p>
+        <p class="small" style="margin:6px 0 0">이 관리번호의 점 전부(다른 날 찍은 점 포함)를 <b>점명,N,E,높이</b> 형식(한글 CP949) 한 파일로 저장합니다. 앱: 다운로드/현장GPS/번호.csv (같은 번호는 덮어씀. 지운 점이 든 예전 파일은 덮어쓰기 전에 물어봄). SurPad/Input 폴더로 옮겨 SurPad에서 가져오세요.</p>
       </div>
     </div>
     <div id="genSurvey">
@@ -266,6 +296,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
     <div class="card" style="margin-top:12px">
       <h2 id="gListH">오늘 찍은 점 <span class="small num" id="gCount"></span></h2>
       <p class="small" style="margin:0 0 6px">체크한 점만 보냅니다. 아직 안 보낸 점은 자동으로 체크됩니다.</p>
+      <div class="renbar" id="gRenBar"></div>
       <ul class="list" id="recent"></ul>
       <button id="gCsv" style="width:100%;margin-top:10px">SurPad용 파일 만들기 (가져오기용 CSV)</button>
       <p class="small" style="margin:6px 0 0" id="gCsvTip"></p>
@@ -285,6 +316,9 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
       </div>
       <div class="minitag" id="mTag"></div>
       <button id="mAll" class="mapall" aria-pressed="false">전체<small>보기</small></button>
+      <button id="mBase" class="mapall" aria-pressed="false">지도<small>꺼짐</small></button>
+      <div class="baseattr" id="mAttr" hidden>배경지도 © OpenStreetMap 기여자 · 참고용</div>
+      <div class="basemsg" id="bMsg" hidden></div>
       <div class="pop" id="pop"></div>
     </div>
     <div class="row" style="margin-top:10px">
@@ -342,7 +376,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
         <div><label for="txh">.scr 글자 높이 (m)</label><input id="txh" inputmode="decimal" value="0.5"></div>
         <div style="grid-column:1/-1"><label for="avg2">점 저장할 때 평균 횟수 (1초에 1회)</label><select id="avg2"><option value="1">1회 (즉시)</option><option value="2">2회 (SurPad 기본과 같음)</option><option value="5">5회</option><option value="10">10회</option><option value="30">30회</option></select></div>
         <div style="grid-column:1/-1"><label for="snd">점 저장할 때 소리</label><select id="snd"><option value="1">켜기 (삐빅)</option><option value="0">끄기</option></select></div>
-        <div style="grid-column:1/-1"><label for="mode">작업 모드 (측량 탭 화면)</label><select id="mode"><option value="gen">일반 측량</option><option value="bs">배수설비 (오수받이 · K · W · 연결관)</option></select></div>
+        <div class="modebox"><label for="mode">작업 모드 (측량 탭 화면)</label><select id="mode"><option value="gen">일반 측량</option><option value="bs">배수설비 (오수받이 · K · W · 연결관)</option></select></div>
         <div style="grid-column:1/-1"><label for="epsg">좌표계 (SurPad 작업 좌표계와 같게)</label><select id="epsg"><option value="5185">서부원점 EPSG:5185 (125°)</option><option value="5186">중부원점 EPSG:5186 (127°)</option><option value="5187">동부원점 EPSG:5187 (129°)</option><option value="5188">동해원점 EPSG:5188 (131°)</option></select></div>
       </div>
       <div class="row" style="margin-top:10px"><button id="simTog">시뮬레이션 켜기</button><button id="wipe" style="color:var(--bad)">초기화</button></div>
@@ -361,7 +395,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
 </nav>
 <div class="toast" id="toast"></div>
 <div class="savedfx" id="savedFx" role="status" aria-live="assertive"><b>✓</b><div class="nm" id="savedNm"></div><small id="savedSub">저장됨</small></div>
-<div class="modal" id="modal"><div class="card"><p id="mMsg" style="font-weight:700;font-size:18px;white-space:pre-line"></p><textarea id="mTxt" hidden readonly></textarea><div class="row" style="margin-top:10px"><button id="mNo">취소</button><button class="pri" id="mYes">확인</button></div></div></div>
+<div class="modal" id="modal"><div class="card"><p id="mMsg" style="font-weight:700;font-size:18px;white-space:pre-line"></p><textarea id="mTxt" hidden readonly></textarea><div id="mOpts" hidden></div><input id="mInp" hidden autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="새 이름"><div class="row" style="margin-top:10px"><button id="mNo">취소</button><button class="pri" id="mYes">확인</button></div></div></div>
 
 <script>
 {
@@ -392,7 +426,7 @@ let spAt=0,spWarned=false,fixSeq=0,lastPrecise=0,pos=null,lastFix=0,sim=false,si
 
 const toastEl=$('toast');let tt;
 function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),1800)}
-function ask(msg,txt,yes,no){return new Promise(r=>{$('mMsg').textContent=msg;const ta=$('mTxt');ta.hidden=!txt;ta.value=txt||'';
+function ask(msg,txt,yes,no){return new Promise(r=>{$('mMsg').textContent=msg;$('mInp').hidden=true;$('mOpts').hidden=true;$('mYes').hidden=false;const ta=$('mTxt');ta.hidden=!txt;ta.value=txt||'';
 $('mNo').hidden=!!txt||no===false;$('mNo').textContent=no||'취소';$('mYes').textContent=yes||(txt?'닫기':'확인');$('modal').style.display='flex';
 $('mYes').onclick=()=>{$('modal').style.display='none';r(true)};$('mNo').onclick=()=>{$('modal').style.display='none';r(false)}})}
 
@@ -564,8 +598,8 @@ const genPts=()=>{const k=gCur();return P.filter(p=>!p.site&&gKey(p)===k)};
 const clr=o=>{for(const k in o)delete o[k]};
 const gChk={};
 function renderRecent(){requestAnimationFrame(()=>mmDraw(1));const L=genPts(),anyUnsent=L.some(p=>!p.sent);$('gCount').textContent=L.length?L.length+'점':'';
-  $('recent').innerHTML=L.length?L.map(p=>{const i=P.indexOf(p),ck=i in gChk?gChk[i]:(anyUnsent?!p.sent:true);
-    return `<li><div><div class="nm"><input type="checkbox" data-ck="${i}" ${ck?'checked':''} aria-label="${esc(p.name)} 보내기">${esc(p.name)} <span class="cd">${esc(p.code)}</span> ${p.sent?'<span class="sent">✓ 보냄</span>':''}</div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t.slice(11,16))}</div></div><div class="row" style="flex-wrap:nowrap"><button data-re="${i}">다시</button><button data-dl="${i}" aria-label="삭제">✕</button></div></li>`}).reverse().join(''):(cfg.gJob?'<li class="empty">이 현장에 찍은 점이 없습니다. 위 저장 버튼으로 찍으세요</li>':'<li class="empty">오늘 찍은 점이 없습니다. 위 저장 버튼으로 찍으세요</li>');if(typeof renderJob==='function')renderJob()}
+  renBar('gRenBar',L);$('recent').innerHTML=L.length?L.map(p=>{const i=P.indexOf(p),ck=i in gChk?gChk[i]:(anyUnsent?!p.sent:true);if(renSel)return renLi(p,i);
+    return `<li><div><div class="nm"><input type="checkbox" data-ck="${i}" ${ck?'checked':''} aria-label="${esc(p.name)} 보내기">${esc(p.name)} <span class="cd">${esc(p.code)}</span> ${p.sent?'<span class="sent">✓ 보냄</span>':''}</div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t.slice(11,16))}</div></div><div class="row ptb"><button data-rn="${i}">이름</button><button data-re="${i}">다시</button><button data-dl="${i}" aria-label="삭제">✕</button></div></li>`}).reverse().join(''):(cfg.gJob?'<li class="empty">이 현장에 찍은 점이 없습니다. 위 저장 버튼으로 찍으세요</li>':'<li class="empty">오늘 찍은 점이 없습니다. 위 저장 버튼으로 찍으세요</li>');if(typeof renderJob==='function')renderJob()}
 
 /* ── 데이터 ── */
 function renderData(){
@@ -589,13 +623,27 @@ function folderHtml(){if(!P.length)return'<li class="empty">기록한 점이 없
       return h+`<li class="pk${pSel.has(i)?' on':''}" data-pk="${i}"><input type="checkbox" data-pk="${i}" ${pSel.has(i)?'checked':''} aria-label="${esc(p.name)} 선택"><div><div class="nm">${esc(p.name)} <span class="cd">${esc(p.code)}</span>${p.csv?'':' <span class="cd" style="color:var(--bad)">새 점</span>'}</div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t.slice(11,16))}</div>${ptInfo(p)}</div></li>`}).join('')+'</ul>'+
       `<div class="fdf"><button class="pri" data-gs="${esc(k)}">${esc(nm)} 파일 저장</button><button data-gd="${esc(k)}" style="color:var(--bad)">이 번호 지우기</button></div></div>`}
     return`<li class="fd"><div class="fdh" data-go="${esc(k)}"><input type="checkbox" data-gk="${esc(k)}" ${all?'checked':''} aria-label="${esc(nm)} 전부 선택"><div><div class="fn">📁 ${esc(nm)}</div><div class="fi">점 ${I.length}개 · ${days.slice().reverse().map(md).join(', ')}</div><div class="st ${nw?'no':'ok'}">${nw?`새 점 ${nw}개 파일 저장 안 함`:'✓ 파일 저장됨'}</div></div><span class="ar">${open?'▲':'▼'}</span></div>${body}</li>`}).join('')}
+/* ── 파일 덮어쓰기 방지: 이미 저장한 번호.csv 안에 지금은 없는 점이 있으면(점을 지우고 같은 번호로 다시 찍은 경우) 알리고 새 이름으로 저장한다.
+   점을 더해서 같은 번호를 다시 저장하는 보통 경우에는 묻지 않는다. files = {파일이름:{names,ids,t}}, fileAs = {폴더:파일이름} ── */
+const pid=p=>p.t+'|'+p.N+'|'+p.E;
+function fileOld(name){let names=null;try{const A=window.FieldApp;if(A&&A.readFileIn){const b=A.readFileIn('현장GPS',name);if(b){const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
+    names=new TextDecoder('euc-kr').decode(u).split(/\r?\n/).map(l=>l.split(',')[0].trim()).filter(Boolean)}else if(b==='')return null}}catch{}
+  const led=load('files',{})[name];if(!names&&!led)return null;return{names:names||led.names||[],led}}
+function fileLost(name,L){const o=fileOld(name);if(!o)return[];const cur=new Set(L.map(p=>String(p.name))),ids=new Set(L.map(pid)),m=o.led&&o.led.ids||{};
+  return o.names.filter(n=>!cur.has(n)&&!(m[n]&&ids.has(m[n])))}
+async function fileGuard(k,name0,L){const as=load('fileAs',{}),name=as[k]||name0,lost=fileLost(name,L);if(!lost.length)return name;
+  const base=name0.replace(/\.csv$/,'');let n=2,alt;do{alt=base+'_'+n+++'.csv'}while(fileOld(alt)&&n<200);
+  const c=await pick(`이미 저장한 파일 ${name} 안에 지금은 없는 점이 ${lost.length}개 있습니다: ${lost.slice(0,5).join(', ')}${lost.length>5?' …':''}\n\n같은 이름으로 저장하면 그 점들이 파일에서 사라집니다.`,[['새 이름으로 저장',alt+' · 예전 파일은 그대로 둡니다'],['덮어쓰기',name+' · 예전 점이 파일에서 사라집니다']]);
+  if(c===0){as[k]=alt;save('fileAs',as);return alt}if(c===1)return name;return null}
+function fileNote(k,name,L){const F=load('files',{}),ids={};L.forEach(p=>ids[String(p.name)]=pid(p));F[name]={names:L.map(p=>String(p.name)),ids,t:Date.now()};save('files',F,1)}
 async function siteSave(k){const I=folders().find(f=>f.k===k);if(!I)return;const L=I.I.slice().sort((a,b)=>P[a].t.localeCompare(P[b].t)).map(i=>P[i]);
   const nz=L.filter(p=>p.Z==null);if(nz.length&&!await ask(`높이가 없는 점이 ${nz.length}개 있습니다: ${nz.slice(0,4).map(p=>p.name).join(', ')}${nz.length>4?' …':''}\n\nSurPad 파일은 높이 칸이 꼭 있어야 해서 이 점들은 높이 0으로 들어갑니다. 계속할까요?`,null,'계속 저장','취소'))return;
   const txt=L.map(p=>[p.name,p.N.toFixed(4),p.E.toFixed(4),p.Z==null?'0.0000':p.Z.toFixed(4)].join(',')).join('\r\n')+'\r\n';
-  const name=String(k).startsWith('현장:')?jFile(k.slice(3)):(k||'일반측량').replace(/[^0-9A-Za-z가-힣_-]/g,'')+'.csv';
+  const name0=String(k).startsWith('현장:')?jFile(k.slice(3)):(k||'일반측량').replace(/[^0-9A-Za-z가-힣_-]/g,'')+'.csv';
+  const name=await fileGuard(k,name0,L);if(!name)return;
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([enc949(txt)],{type:'text/csv'}));a.download=name;a.dataset.dir='현장GPS';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
   catch{return ask('저장이 막혀 있습니다. 아래 내용을 복사해 쓰세요.',txt)}
-  L.forEach(p=>p.csv=true);save('points',P);renderData();savedFx(name,window.FIELD_APP?`다운로드/현장GPS 폴더 · 점 ${L.length}개`:`다운로드 폴더 · 점 ${L.length}개`)}
+  fileNote(k,name,L);L.forEach(p=>p.csv=true);save('points',P);renderData();savedFx(name,window.FIELD_APP?`다운로드/현장GPS 폴더 · 점 ${L.length}개`:`다운로드 폴더 · 점 ${L.length}개`)}
 function pSelUi(){const n=pSel.size;$('pSelBar').hidden=!P.length;$('pDel').disabled=!n;$('pDel').textContent=n?`선택한 ${n}점 지우기`:'선택한 점 지우기';$('pAll').checked=!!P.length&&n===P.length}
 $('pList').onclick=async e=>{const t=e.target;
   const gs=t.closest('[data-gs]'),gd=t.closest('[data-gd]'),gk=t.closest('[data-gk]'),go=t.closest('[data-go]');
@@ -608,6 +656,77 @@ $('pList').onclick=async e=>{const t=e.target;
 $('pAll').onchange=()=>{pSel.clear();if($('pAll').checked)P.forEach((_,i)=>pSel.add(i));renderData()};
 $('pDel').onclick=async()=>{const L=[...pSel].sort((a,b)=>b-a);if(!L.length)return;const nm=L.slice().reverse().slice(0,5).map(i=>P[i].name).join(', ')+(L.length>5?` 외 ${L.length-5}점`:'');
   if(!await ask(`${L.length}점을 지웁니다.\n${nm}\n30일 동안 '지운 점 되살리기'에서 되살릴 수 있습니다.`))return;if(!await trashOk(L.map(i=>P[i])))return;L.forEach(i=>P.splice(i,1));pSel.clear();clr(gChk);clr(bsChk);save('points',P);renderData();renderRecent();renderBs();toast(L.length+'점 지움')};
+/* ── 점 이름 바꾸기: 기록한 점에서 체크한 점. 한 점은 이름을 직접, 여러 점은 관리번호(배수설비)나 앞글자(일반 측량)를 한꺼번에. 좌표·시각·정밀도는 그대로 ── */
+function pick(msg,opts){return new Promise(r=>{$('mMsg').textContent=msg;$('mTxt').hidden=true;$('mInp').hidden=true;const o=$('mOpts');o.hidden=false;
+  o.innerHTML=opts.map((t,i)=>`<button data-o="${i}">${esc(t[0])}${t[1]?`<small>${esc(t[1])}</small>`:''}</button>`).join('');$('mYes').hidden=true;$('mNo').hidden=false;$('mNo').textContent='취소';$('modal').style.display='flex';
+  const done=v=>{$('modal').style.display='none';o.hidden=true;o.onclick=null;$('mYes').hidden=false;r(v)};
+  o.onclick=e=>{const b=e.target.closest('[data-o]');if(b)done(+b.dataset.o)};$('mNo').onclick=()=>done(-1)})}
+function askName(msg,val){return new Promise(r=>{$('mMsg').textContent=msg;$('mTxt').hidden=true;$('mOpts').hidden=true;$('mYes').hidden=false;const i=$('mInp');i.hidden=false;i.value=val||'';
+  $('mNo').hidden=false;$('mNo').textContent='취소';$('mYes').textContent='다음';$('modal').style.display='flex';setTimeout(()=>{try{i.focus();i.select()}catch{}},60);
+  const done=v=>{$('modal').style.display='none';i.hidden=true;i.onkeydown=null;r(v)};
+  $('mYes').onclick=()=>done(i.value.trim());$('mNo').onclick=()=>done(null);i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();done(i.value.trim())}}})}
+const lastNum=s=>{const m=String(s).match(/(\d+)(?!.*\d)/);return m?m[1]:''};
+const namePre=n=>{const r=String(n).match(/^(.*?)(\d+)$/);return r?r[1]:String(n)};
+const note1=m=>ask(m,null,'확인',false);
+async function renPlan(I){
+  if(I.length===1){const p=P[I[0]],v=await askName(`점 이름 바꾸기\n지금 이름: ${p.name}\n\n새 이름을 넣으세요.`,p.name);if(v==null)return null;
+    if(!v){toast('이름이 비어 있습니다');return null}if(v===p.name){toast('이름이 그대로입니다');return null}return{ch:[{i:I[0],name:v}]}}
+  const S=I.map(i=>P[i]),nb=S.filter(p=>p.site).length;
+  if(nb&&nb<S.length){await note1('배수설비 점과 일반 측량 점이 섞여 있습니다.\n한 종류만 골라 주세요.');return null}
+  if(nb){const sites=[...new Set(S.map(p=>p.site))];
+    if(sites.length>1){await note1(`관리번호가 ${sites.length}개 섞여 있습니다 (${sites.slice(0,4).join(', ')}${sites.length>4?' …':''}).\n한꺼번에 바꿀 때는 같은 관리번호의 점만 골라 주세요.`);return null}
+    const old=sites[0],what=await pick(`${I.length}점을 골랐습니다 (${old}).\n무엇을 바꿀까요?`,[['종류 바꾸기','예: w 점을 k 점으로 (BT100w1 → BT100k1)'],['관리번호 바꾸기','예: BT-107 점을 BT-108로 (BT107k1 → BT108k1)']]);if(what<0)return null;
+    if(what===0){const KS4=['K','W','O','C'],ki=await pick('어느 종류로 바꿀까요?',KS4.map(k=>[KN[k],'이름에 '+KP[k]+'가 들어갑니다']));if(ki<0)return null;const k=KS4[ki];
+      const J=I.filter(i=>P[i].kind!==k).sort((a,b)=>String(P[a].t).localeCompare(String(P[b].t)));if(!J.length){toast(`고른 점이 모두 이미 ${KN[k]}입니다`);return null}
+      const sel=new Set(J),used=new Set(P.filter((p,i)=>p.site===old&&!sel.has(i)).map(p=>p.name.toLowerCase())),mx={};let moved=0;
+      const top=pre=>{if(mx[pre]==null){let m=0;const re=new RegExp('^'+pre.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\d*)$','i');used.forEach(n=>{const r=n.match(re);if(r)m=Math.max(m,r[1]?+r[1]:1)});mx[pre]=m}return mx[pre]};
+      const ch=J.map(i=>{const p=P[i],r=String(p.name).match(/^(.*?)(오수|[kKwW]|연)(\d*)$/);if(!r)return{i,kind:k,name:p.name,keep:1};
+        const pre=r[1]+KP[k];let nm=pre+(r[3]||(k==='O'?'':'1'));top(pre);
+        if(used.has(nm.toLowerCase())){nm=pre+(mx[pre]+1);moved++}used.add(nm.toLowerCase());const q=nm.match(/(\d*)$/)[1];mx[pre]=Math.max(mx[pre],q?+q:1);return{i,kind:k,name:nm}});
+      return{ch,kind:k,moved,skip:I.length-J.length}}
+    let v=await askName(`${I.length}점의 관리번호를 한꺼번에 바꿉니다.\n지금 관리번호: ${old}\n\n새 관리번호를 넣으세요. 번호만 넣어도 됩니다.`,old);if(v==null)return null;
+    if(!v){toast('관리번호가 비어 있습니다');return null}
+    if(/^\d+$/.test(v))v=/\d/.test(old)?old.replace(/(\d+)(?!.*\d)/,v):(cfg.bsPre||'BT')+'-'+v;
+    if(v===old){toast('관리번호가 그대로입니다');return null}
+    const on=lastNum(old),nn=lastNum(v);
+    return{old,site:v,ch:I.map(i=>{const m=on&&nn?String(P[i].name).match(/^(\D*)(\d+)(.*)$/):null;return{i,site:v,name:m&&m[2]===on?m[1]+nn+m[3]:P[i].name}})}}
+  const pres=[...new Set(S.map(p=>namePre(p.name)))];
+  if(pres.length>1){await note1(`이름 앞글자가 서로 다릅니다 (${pres.slice(0,4).map(x=>x||'숫자만').join(', ')}${pres.length>4?' …':''}).\n한꺼번에 바꿀 때는 앞글자가 같은 점만 골라 주세요. (예: P1, P2, P3)\n한 점만 고르면 이름을 직접 고칠 수 있습니다.`);return null}
+  const pre=pres[0],v=await askName(`${I.length}점의 이름 앞글자를 한꺼번에 바꿉니다.\n뒤 번호는 그대로 둡니다.\n지금 앞글자: ${pre||'(없음)'}\n\n새 앞글자를 넣으세요.`,pre);if(v==null)return null;
+  if(v===pre){toast('앞글자가 그대로입니다');return null}
+  const ch=I.map(i=>({i,name:v+String(P[i].name).slice(pre.length)}));if(ch.some(c=>!c.name)){toast('이름이 비게 됩니다');return null}return{ch}}
+async function renDo(I){I=I.filter(i=>P[i]).sort((a,b)=>a-b);if(!I.length)return false;if(busy){toast('측정 중입니다. 저장이 끝난 뒤 바꿔 주세요');return false}
+  const O=I.map(i=>P[i]),moved=()=>busy||I.some((i,k)=>P[i]!==O[k]);
+  const pl=await renPlan(I);if(!pl)return false;if(moved()){toast('목록이 바뀌었습니다. 다시 골라 주세요');return false}const ch=pl.ch,idx=new Set(ch.map(c=>c.i)),dk=c=>c.site||gKey(P[c.i]);
+  const seen=new Set(),dup=[];P.forEach((p,i)=>{if(!idx.has(i))seen.add(gKey(p)+'\n'+p.name)});
+  for(const c of ch){const k=dk(c)+'\n'+c.name;if(seen.has(k))dup.push(c.name);seen.add(k)}
+  if(dup.length){await note1(`같은 묶음에 같은 이름이 이미 있어서 바꾸지 않았습니다.\n${[...new Set(dup)].slice(0,6).join(', ')}${dup.length>6?' …':''}\n\n다른 이름을 쓰거나, 겹치는 점을 먼저 정리해 주세요.`);return false}
+  let have=0;if(pl.site){const D=P.filter((p,i)=>!idx.has(i)&&p.site===pl.site);have=D.length;const e=(D.find(p=>p.epsg)||{}).epsg,bad=e&&ch.find(c=>P[c.i].epsg&&P[c.i].epsg!==e);
+    if(bad){await note1(`${pl.site}에는 다른 좌표계(EPSG:${e})로 찍은 점이 있습니다.\n고른 점은 EPSG:${P[bad.i].epsg}라서 섞이지 않도록 옮기지 않았습니다.`);return false}}
+  const real=ch.filter(c=>c.name!==P[c.i].name),lines=(real.length?real:ch).slice(0,8).map(c=>`${P[c.i].name} → ${c.name}`).join('\n')+((real.length||ch.length)>8?`\n… 외 ${(real.length||ch.length)-8}점`:'');
+  const msg=(pl.site?`${ch.length}점을 ${pl.old} → ${pl.site} 묶음으로 옮기고 이름을 바꿉니다.\n`+(have?`${pl.site}에 이미 있는 점 ${have}개와 합쳐집니다.\n`:'')+(real.length<ch.length?`이름에 번호 ${lastNum(pl.old)||pl.old}이(가) 없는 ${ch.length-real.length}점은 이름을 그대로 두고 옮기기만 합니다.\n`:''):pl.kind?`${ch.length}점을 ${KN[pl.kind]} 점으로 바꿉니다.\n`+(pl.moved?`${KN[pl.kind]} 번호가 이미 쓰이고 있어 ${pl.moved}점은 비어 있는 다음 번호로 붙였습니다. 아래에서 확인하세요.\n`:'')+(pl.skip?`이미 ${KN[pl.kind]}인 ${pl.skip}점은 그대로 둡니다.\n`:'')+(ch.some(c=>c.keep)?`이름에 종류 글자가 없는 ${ch.filter(c=>c.keep).length}점은 이름은 그대로 두고 종류만 바꿉니다.\n`:''):`${ch.length}점의 이름을 바꿉니다.\n`)+
+    `\n${lines}\n\n좌표·시각·정밀도는 그대로입니다.\n이미 만든 파일과 SurPad에 넣은 점은 바뀌지 않으니, 바꾼 뒤 파일을 다시 저장하세요.`;
+  if(!await ask(msg,null,'바꾸기','취소'))return false;
+  if(moved()){toast('목록이 바뀌었습니다. 다시 골라 주세요');return false}
+  const bak=ch.map(c=>[c.i,JSON.stringify(P[c.i])]),KK={'오수':'O',k:'K',w:'W','연':'C'};
+  for(const c of ch){const p=P[c.i];p.name=c.name;if(c.site)p.site=c.site;p.csv=false;p.sent=false;
+    if(p.site&&!c.site){const m=c.name.match(/(오수|[kKwW]|연)\d*$/),k=c.kind||(m&&KK[m[1].toLowerCase()]);if(k&&k!==p.kind){if(p.code===KN[p.kind])p.code=KN[k];p.kind=k}}}
+  if(!save('points',P,1)){bak.forEach(([i,j])=>{P[i]=JSON.parse(j)});toast('저장 공간이 부족해 바꾸지 못했습니다');return false}
+  pSel.clear();clr(gChk);clr(bsChk);pOpen.add(dk(ch[0]));
+  {let v=$('pName').value.trim(),g=genPts(),n=0;while(v&&g.some(p=>p.name===v)&&n++<9999)v=nextName(v);if(v&&v!==$('pName').value.trim()){$('pName').value=v;keepName()}}
+  renSel=null;renderData();renderRecent();renderBs();if(!$('t-map').hidden)draw();
+  if(pl.site&&pl.site!==cfg.bsSite)await note1(`${ch.length}점을 ${pl.site} 묶음으로 옮겼습니다.\n이 목록에서는 사라집니다. 관리번호 칸에 ${pl.site}을(를) 넣으면 다시 보입니다.`);else toast(`${ch.length}점 이름을 바꿨습니다`);return true}
+/* 측량 화면에서 여러 점 고르기: 보내기용 체크와 섞이지 않게 따로 고르는 상태를 둔다 (renSel = 고른 점들) */
+var renSel=null,renKey='';
+function renBar(id,L){if(renSel&&renKey!==curK())renSel=null;if(renSel)for(const p of[...renSel])if(!L.includes(p))renSel.delete(p);const e=$(id),n=renSel?renSel.size:0;
+  e.innerHTML=renSel?`<div class="renhd">이름을 바꿀 점을 고르세요</div><div class="renrow"><button data-rm="all">${n&&n===L.length?'전체 풀기':'전체 고르기'}</button><button data-rm="go" class="pren" ${n?'':'disabled'}>${n?n+'점 바꾸기':'바꾸기'}</button><button data-rm="off">취소</button></div>`
+    :(L.length>1?'<button data-rm="on" class="renon">여러 점 이름 바꾸기 <small>종류(w→k)·관리번호를 한꺼번에</small></button>':'');e.classList.toggle('on',!!renSel)}
+function renBarClick(pts,after){return async e=>{const b=e.target.closest('[data-rm]');if(!b)return;const m=b.dataset.rm,L=pts();
+  if(m==='on'){renSel=new Set();renKey=curK()}else if(m==='off')renSel=null;
+  else if(m==='all'&&renSel){if(renSel.size===L.length)renSel.clear();else L.forEach(p=>renSel.add(p))}
+  else if(m==='go'&&renSel&&renSel.size){await renDo([...renSel].map(p=>P.indexOf(p)).filter(i=>i>=0));return}
+  after()}}
+const renLi=(p,i,head)=>`<li class="pk rk${renSel.has(p)?' on':''}" data-rk="${i}"><input type="checkbox" data-rk="${i}" ${renSel.has(p)?'checked':''} aria-label="${esc(p.name)} 고르기"><div><div class="nm">${head||''}${esc(p.name)} <span class="cd">${p.site?'':esc(p.code)}</span></div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t.slice(11,16))}</div></div></li>`;
 const num=s=>{const v=parseFloat(String(s).replace(/,/g,''));return isFinite(v)?v:null};
 function addTarget(name,N,E,Z){T.push({name:name||'S'+(T.length+1),N,E,Z:Z??null});save('targets',T)}
 $('addT').onclick=()=>{const N=num($('aX').value),E=num($('aY').value);if(N==null||E==null)return toast('X, Y를 숫자로 입력하세요');
@@ -626,7 +745,17 @@ $('epsg').onchange=async()=>{const nv=+$('epsg').value,diff=P.filter(q=>q.epsg&&
 $('epsgLbl').textContent='EPSG:'+cfg.epsg;
 $('txh').onchange=()=>{cfg.txh=num($('txh').value)||0.5;save('cfg',cfg)};
 $('simTog').onclick=()=>setSim(!sim);$('simOn').onclick=()=>setSim(true);$('retry').onclick=startGps;
-$('wipe').onclick=async()=>{if(await ask('초기화합니다. 기록한 점, 목표점, 도면이 모두 지워집니다. 설정은 남습니다.\n기록한 점은 30일 동안 \'지운 점 되살리기\'에 남고, 목표점과 도면은 되돌릴 수 없습니다.')&&await trashOk(P)){T=[];P=[];dxf=null;pSel.clear();['targets','points'].forEach(k=>save(k,[]));try{localStorage.removeItem('gpsui.dxf')}catch{}DB.put('dxf',null).catch(()=>{});renderData();renderRecent();renderBs();update()}};
+/* 초기화: ① 무엇이 지워지는지 숫자로 보여 주는 빨간 경고 → ② '초기화'라고 직접 입력해야 지우기 버튼이 켜진다 */
+function askType(msg,word){return new Promise(r=>{const M=$('modal'),i=$('mInp'),y=$('mYes');$('mMsg').textContent=msg;$('mTxt').hidden=true;$('mOpts').hidden=true;y.hidden=false;i.hidden=false;i.value='';i.placeholder=word;
+  $('mNo').hidden=false;$('mNo').textContent='취소';y.textContent='모두 지우기';y.disabled=true;M.classList.add('danger');M.style.display='flex';setTimeout(()=>{try{i.focus()}catch{}},60);
+  const done=v=>{M.style.display='none';M.classList.remove('danger');i.hidden=true;i.oninput=i.onkeydown=null;i.placeholder='';y.disabled=false;r(v)};
+  i.oninput=()=>{y.disabled=i.value.trim()!==word};i.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};y.onclick=()=>{if(i.value.trim()===word)done(true)};$('mNo').onclick=()=>done(false)})}
+async function wipeOk(){const un=P.filter(p=>!p.csv).length,fo=folders().length;if(!P.length&&!T.length&&!dxf){toast('지울 자료가 없습니다');return false}
+  const M=$('modal');M.classList.add('danger');
+  const a=await ask(`⚠ 초기화하면 아래가 모두 지워집니다\n\n· 기록한 점 ${P.length.toLocaleString()}개 (폴더 ${fo}개)${un?`\n   그중 파일로 저장 안 한 점 ${un.toLocaleString()}개 ← 먼저 저장하세요`:P.length?'\n   (모두 파일로 저장됨)':''}\n· 목표점 ${T.length.toLocaleString()}개\n· 도면 ${dxf?'1개':'없음'}\n\n기록한 점은 30일 동안 '지운 점 되살리기'에 남지만, 목표점과 도면은 되돌릴 수 없습니다. 설정은 남습니다.`,null,'계속','취소');
+  M.classList.remove('danger');if(!a)return false;
+  return askType(`정말 모두 지우려면 아래 칸에 "초기화"라고 입력하세요.\n\n기록한 점 ${P.length.toLocaleString()}개${un?` (저장 안 한 점 ${un.toLocaleString()}개 포함)`:''}, 목표점 ${T.length.toLocaleString()}개, 도면 ${dxf?'1개':'없음'}`,'초기화')}
+$('wipe').onclick=async()=>{if(await wipeOk()&&await trashOk(P)){T=[];P=[];dxf=null;pSel.clear();['targets','points'].forEach(k=>save(k,[]));try{localStorage.removeItem('gpsui.dxf')}catch{}DB.put('dxf',null).catch(()=>{});renderData();renderRecent();renderBs();update()}};
 
 /* ── 내보내기 ── */
 const stamp=()=>new Date().toLocaleString('sv-SE').slice(0,16).replace(/[-: ]/g,'');
@@ -669,8 +798,8 @@ function renderBs(){requestAnimationFrame(()=>mmDraw(1));
   bsDistUpd();
   $('bsRec').disabled=!cfg.bsSite;$('bsBrk').setAttribute('aria-pressed',!!cfg.bsBrkNext);$('bsBrk').innerHTML='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M3 12h7l5-6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="3" cy="12" r="2.6" fill="currentColor"/><path d="M18 13v8M14 17h8" stroke="var(--acc)" stroke-width="2.8" stroke-linecap="round"/></svg>'+(cfg.bsBrkNext?'<span>추가 라인<small style="display:block;font-size:12px;color:var(--acc)">다음 점부터 적용</small></span>':'추가 라인');$('bsCount').textContent=L.length?L.length+'점':'';
   const anyUnsent=L.some(p=>!p.sent);
-  $('bsList').innerHTML=L.length?L.map(p=>{const i=P.indexOf(p);const ck=i in bsChk?bsChk[i]:(anyUnsent?!p.sent:true);
-    return `<li><div><div class="nm"><input type="checkbox" data-ck="${i}" ${ck?'checked':''} aria-label="${esc(p.name)} 보내기">${'<span class="kc '+p.kind+'">'+KN[p.kind]+'</span>'}${p.brk?'<span class="brk">┣ 추가 라인 </span>':''}${esc(p.name)} ${p.sent?'<span class="sent">✓ 보냄</span>':''}</div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t.slice(11,16))}</div></div><div class="row" style="flex-wrap:nowrap"><button data-re="${i}">다시</button><button data-dl="${i}" aria-label="삭제">✕</button></div></li>`}).reverse().join(''):'<li class="empty">'+(cfg.bsKind==='C'?'연결관만 찍는 번호입니다. 바로 저장하세요':'관리번호를 넣고 오수받이부터 저장하세요')+'</li>'}
+  renBar('bsRenBar',L);$('bsList').innerHTML=L.length?L.map(p=>{const i=P.indexOf(p);const ck=i in bsChk?bsChk[i]:(anyUnsent?!p.sent:true);if(renSel)return renLi(p,i,'<span class="kc '+p.kind+'">'+KN[p.kind]+'</span>');
+    return `<li><div><div class="nm"><input type="checkbox" data-ck="${i}" ${ck?'checked':''} aria-label="${esc(p.name)} 보내기">${'<span class="kc '+p.kind+'">'+KN[p.kind]+'</span>'}${p.brk?'<span class="brk">┣ 추가 라인 </span>':''}${esc(p.name)} ${p.sent?'<span class="sent">✓ 보냄</span>':''}</div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t.slice(11,16))}</div></div><div class="row ptb"><button data-rn="${i}">이름</button><button data-re="${i}">다시</button><button data-dl="${i}" aria-label="삭제">✕</button></div></li>`}).reverse().join(''):'<li class="empty">'+(cfg.bsKind==='C'?'연결관만 찍는 번호입니다. 바로 저장하세요':'관리번호를 넣고 오수받이부터 저장하세요')+'</li>'}
 $('bsSite').onchange=()=>{cfg.bsBrkNext=false;let v=$('bsSite').value.trim();if(/^\d+$/.test(v))v=(cfg.bsPre||'BT')+'-'+v;cfg.bsSite=v;clr(bsChk);save('cfg',cfg);renderBs()};
 $('bsSiteBtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.bsBrkNext=false;cfg.bsSite=b.dataset.s;clr(bsChk);save('cfg',cfg);renderBs()};
 $('bsPre').onchange=()=>{cfg.bsPre=$('bsPre').value.trim();save('cfg',cfg);renderBs()};
@@ -688,14 +817,16 @@ $('bsRec').onclick=async()=>{if(!cfg.bsSite)return toast('관리번호를 먼저
   const k=cfg.bsKind,p=await measure(+cfg.avg||5,$('bsRec'));if(!p)return;
   if(!addPoint({...p,name:bsName(k),code:KN[k],site:cfg.bsSite,kind:k,brk:!!cfg.bsBrkNext&&bsPts().length>0})){renderBs();return}cfg.bsBrkNext=false;save('cfg',cfg);
   if(k==='O'){cfg.bsKind='K';save('cfg',cfg)}renderBs()};
-function ptListClick(chk,after){return async e=>{const t=e.target.closest('input,button')||e.target,c=t.dataset.ck,r=t.dataset.re,d=t.dataset.dl;
+function ptListClick(chk,after){return async e=>{const rk=e.target.closest('[data-rk]');if(rk){if(renSel){const p=P[+rk.dataset.rk];if(p){renSel.has(p)?renSel.delete(p):renSel.add(p)}}return after()}
+  const t=e.target.closest('input,button')||e.target,c=t.dataset.ck,r=t.dataset.re,d=t.dataset.dl,rn=t.dataset.rn;
+  if(rn!=null){if(!P[+rn]){after();return toast('목록을 새로 고쳤습니다. 다시 눌러주세요')}await renDo([+rn]);return}
   if((r!=null&&!P[+r])||(d!=null&&!P[+d])){after();return toast('목록을 새로 고쳤습니다. 다시 눌러주세요')}
   if(c!=null){chk[c]=t.checked;return}
   if(r!=null){const q=P[+r];if(!await ask(`${q.name} 자리를 다시 찍습니다. 이름은 그대로, 좌표만 바뀝니다.`))return;if(!await bsOk())return;
     const p=await measure(+cfg.avg||5,t);if(!p)return;if(q.site&&!siteEpOk())return;const bak=JSON.parse(JSON.stringify(q));for(const k of ['sd','zn','src','fix','epsg','obs','obs2'])delete q[k];Object.assign(q,{N:+p.N.toFixed(4),E:+p.E.toFixed(4),Z:p.Z==null?null:+p.Z.toFixed(4),acc:p.acc,n:p.n,sd:+p.sd.toFixed(4),zn:p.zn,src:p.src||'',fix:p.fix||'',epsg:p.epsg||cfg.epsg,...(p.obs?{obs:p.obs,obs2:p.obs2}:{}),t:new Date().toLocaleString('sv-SE'),sent:false,csv:false});
     if(save('points',P,1)){delete chk[r];savedFx(q.name,(zSub(p)||'저장됨').replace('저장됨','다시 저장됨'))}else{for(const k of Object.keys(q))delete q[k];Object.assign(q,bak);failFx(q.name)}after()}
   if(d!=null&&await ask(`${P[d].name}을(를) 지울까요?`)&&await trashOk([P[+d]])){P.splice(+d,1);clr(bsChk);clr(gChk);save('points',P);renderBs();renderRecent()}}}
-$('bsList').onclick=ptListClick(bsChk,()=>renderBs());
+$('bsList').onclick=ptListClick(bsChk,()=>renderBs());$('bsRenBar').onclick=renBarClick(()=>bsPts(),()=>renderBs());$('gRenBar').onclick=renBarClick(()=>genPts(),()=>renderRecent());
 $('recent').onclick=ptListClick(gChk,()=>renderRecent());
 function bsText(L,head){return (head||`관리번호:${cfg.bsSite.replace(/\s+/g,'')}`)+` 날짜:${new Date().toLocaleDateString('sv-SE')}\n`+
   L.map((p,i)=>(p.brk&&i>0?'---\n':'')+[p.name,p.N.toFixed(3),p.E.toFixed(3),p.Z==null?'':p.Z.toFixed(3),p.code].filter(v=>v!=='').join('  ')).join('\n')}
@@ -732,16 +863,58 @@ function fit(){const pts=[...T,...mapPts()];if(pos)pts.push(pos);if(dxf&&!T.leng
   if(!pts.length){view={E:198053,N:551862,s:2};return draw()}
   let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(const p of pts){a=Math.min(a,p.E);b=Math.max(b,p.E);c=Math.min(c,p.N);d=Math.max(d,p.N)}
   view={E:(a+b)/2,N:(c+d)/2,s:Math.min(400,Math.min((W-80)/Math.max(b-a,1),(H-80)/Math.max(d-c,1)))};draw()}
-function draw(){if(!view||!W)return;const st=getComputedStyle(document.body),ink=st.color;cx.clearRect(0,0,W,H);
-  if(dxf){const e0=view.E-W/2/view.s,e1=view.E+W/2/view.s,n0=view.N-H/2/view.s,n1=view.N+H/2/view.s,px=1/view.s;
-    cx.strokeStyle=ink;cx.globalAlpha=.5;cx.lineWidth=1;cx.beginPath();
-    for(const l of dxf.L){const b=l.bb;if(b[2]<e0||b[0]>e1||b[3]<n0||b[1]>n1)continue;if(b[2]-b[0]<px&&b[3]-b[1]<px)continue;
-      const q=l.q;let[x,y]=sp(q[0][0],q[0][1]);cx.moveTo(x,y);for(let i=1;i<q.length;i++){[x,y]=sp(q[i][0],q[i][1]);cx.lineTo(x,y)}}
-    cx.stroke();
-    if(dxf.X.length){cx.fillStyle=ink;cx.globalAlpha=.75;let k=0;
-      for(const t of dxf.X){const hp=t[2]*view.s;if(hp<7)continue;if(t[0]<e0-50||t[0]>e1||t[1]<n0||t[1]>n1+5)continue;if(++k>1500)break;
-        const[x,y]=sp(t[0],t[1]);cx.save();cx.translate(x,y);if(t[3])cx.rotate(-t[3]*Math.PI/180);cx.font=Math.min(hp,40).toFixed(1)+'px Pretendard,sans-serif';cx.fillText(t[4],0,0);cx.restore()}}
-    cx.globalAlpha=1}
+/* ── 배경지도: 도면이 없는 곳에서 내 위치를 알아보기 위한 참고용 지도 한 가지(오픈스트리트맵). 켜기/끄기 버튼 하나.
+   꺼져 있으면 지도 조각을 전혀 받지 않는다. 지금 보고 있는 곳만 받고, 받은 조각은 앱을 켜 둔 동안만 기억한다(미리 받기·파일 저장 안 함: 이용 정책).
+   못 받아도 측량·저장은 그대로다. 지도 조각(웹 메르카토르)은 조각마다 세 귀퉁이를 현장 좌표(TM)로 바꿔 비스듬히 붙인다(어긋남 1픽셀 미만). ── */
+const BASE={z0:3,z1:19,max:160,tiles:new Map(),okAt:0,failAt:0,t:0},d2r=Math.PI/180;
+const baseOn=()=>cfg.base===1;
+function toLL(E,N){const L0=(ZONES[cfg.epsg]||ZONES[5187])[1];let lat=38+(N-600000)/111000,lon=L0+(E-200000)/(111320*Math.cos(lat*d2r));
+  for(let i=0;i<5;i++){const t=toTM(lat,lon);lat+=(N-t.N)/111000;lon+=(E-t.E)/(111320*Math.cos(lat*d2r))}return[lat,lon]}
+const mercX=(lon,z)=>(lon+180)/360*2**z,mercY=(lat,z)=>(1-Math.asinh(Math.tan(lat*d2r))/Math.PI)/2*2**z;
+const tileLL=(x,y,z)=>[Math.atan(Math.sinh(Math.PI*(1-2*y/2**z)))/d2r,x/2**z*360-180];
+const baseSrc=(z,x,y)=>window.BASE_TEST?window.BASE_TEST(z,x,y):`https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+function baseRedraw(){clearTimeout(BASE.t);BASE.t=setTimeout(()=>{if(!$('t-map').hidden)draw();mmDraw(1)},60)}
+function baseTile(z,x,y){const k=z+'/'+x+'/'+y;let t=BASE.tiles.get(k);
+  if(t){if(t.bad&&Date.now()-t.bad>15000)BASE.tiles.delete(k);else{BASE.tiles.delete(k);BASE.tiles.set(k,t);return t}}
+  t={ok:0,bad:0,img:new Image()};if(window.FIELD_APP)t.img.referrerPolicy='no-referrer';
+  t.img.onload=()=>{t.ok=1;BASE.okAt=Date.now();baseRedraw()};t.img.onerror=()=>{t.bad=Date.now();BASE.failAt=Date.now();baseRedraw()};
+  t.img.src=baseSrc(z,x,y);BASE.tiles.set(k,t);if(BASE.tiles.size>BASE.max)BASE.tiles.delete(BASE.tiles.keys().next().value);return t}
+function basePaint(c,v,ox,oy,w,h){if(!baseOn())return;c.fillStyle='#eceee8';c.fillRect(0,0,w,h);
+  const n2=1<<30,lat0=toLL(v.E,v.N)[0];if(!(Math.abs(lat0)<80))return;let z=Math.round(Math.log2(156543.034*Math.cos(lat0*d2r)*v.s));if(z<BASE.z0)return;z=Math.min(BASE.z1,z);
+  const cs=[[0,0],[w,0],[0,h],[w,h]].map(([x,y])=>{const q=toLL(v.E+(x-ox)/v.s,v.N-(y-oy)/v.s);return[mercX(q[1],z),mercY(q[0],z)]});
+  const x0=Math.floor(Math.min(...cs.map(q=>q[0]))),x1=Math.floor(Math.max(...cs.map(q=>q[0]))),y0=Math.floor(Math.min(...cs.map(q=>q[1]))),y1=Math.floor(Math.max(...cs.map(q=>q[1])));
+  if(!(x1-x0<n2)||(x1-x0+1)*(y1-y0+1)>40)return;const lim=2**z;
+  const scr=(tx,ty)=>{const q=tileLL(tx,ty,z),t=toTM(q[0],q[1]);return[ox+(t.E-v.E)*v.s,oy-(t.N-v.N)*v.s]};
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){if(tx<0||ty<0||tx>=lim||ty>=lim)continue;const t=baseTile(z,tx,ty);if(!t.ok)continue;
+    const a=scr(tx,ty),b=scr(tx+1,ty),d=scr(tx,ty+1);c.save();c.transform((b[0]-a[0])/256,(b[1]-a[1])/256,(d[0]-a[0])/256,(d[1]-a[1])/256,a[0],a[1]);c.drawImage(t.img,0,0,256.5,256.5);c.restore()}}
+function baseUi(){const on=baseOn(),bad=on&&(navigator.onLine===false||BASE.failAt>BASE.okAt);
+  for(const id of['mBase','mmBase']){const b=$(id);b.setAttribute('aria-pressed',on);b.innerHTML='지도<small>'+(on?'켜짐':'꺼짐')+'</small>'}
+  $('mAttr').hidden=$('mmAttr').hidden=!on;for(const id of['bMsg','bmMsg']){$(id).hidden=!bad;$(id).textContent='지도 못 받음 · 측량·저장은 됩니다'}}
+function setBase(on){cfg.base=on?1:0;save('cfg',cfg);if(on)toast('배경지도 켬 · 참고용입니다 (데이터 사용)');else{BASE.tiles.clear();BASE.failAt=0;toast('배경지도 끔 · 데이터를 쓰지 않습니다')}snap=null;mmSnap=null;if(!$('t-map').hidden)draw();mmDraw(1)}
+/* 배경지도 위에 큰 도면을 겹칠 때: 도면만 따로 그려 두고(off) 그 그림을 얹는다 */
+function dxfLayer(off,pw,ph,d,paint){if(off.width!==pw||off.height!==ph){off.width=pw;off.height=ph}const g=off.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,pw,ph);g.setTransform(d,0,0,d,0,0);paint(g);return off}
+/* 도면 그리기 (지도·작은 지도 공용). 화면 밖·1픽셀보다 작은 선은 건너뛰고, 꺾인 점이 1.5픽셀 안에 몰려 있으면 하나로 줄인다 */
+function dxfPaint(c,v,ox,oy,e0,e1,n0,n1,ink,la,ta,maxT,maxF){const s=v.s,vE=v.E,vN=v.N,px=1/s;
+  c.strokeStyle=ink;c.globalAlpha=la;c.lineWidth=1;c.beginPath();
+  for(const l of dxf.L){const b=l.bb;if(b[2]<e0||b[0]>e1||b[3]<n0||b[1]>n1)continue;if(b[2]-b[0]<px&&b[3]-b[1]<px)continue;
+    const q=l.q,n=q.length;let x=ox+(q[0][0]-vE)*s,y=oy-(q[0][1]-vN)*s,lx=x,ly=y;c.moveTo(x,y);
+    for(let i=1;i<n;i++){x=ox+(q[i][0]-vE)*s;y=oy-(q[i][1]-vN)*s;if(i<n-1&&Math.abs(x-lx)+Math.abs(y-ly)<1.5)continue;c.lineTo(x,y);lx=x;ly=y}}
+  c.stroke();
+  if(dxf.X.length){c.fillStyle=ink;c.globalAlpha=ta;let k=0;
+    for(const t of dxf.X){const hp=t[2]*s;if(hp<7)continue;if(t[0]<e0-50||t[0]>e1||t[1]<n0||t[1]>n1+5)continue;if(++k>maxT)break;
+      c.save();c.translate(ox+(t[0]-vE)*s,oy-(t[1]-vN)*s);if(t[3])c.rotate(-t[3]*Math.PI/180);c.font=Math.min(hp,maxF).toFixed(1)+'px Pretendard,sans-serif';c.fillText(t[4],0,0);c.restore()}}
+  c.globalAlpha=1}
+/* 큰 도면은 한 번 그린 그림을 기억해 둔다. 손가락으로 움직이는 동안은 그 그림을 옮겨서 보여 주고, 손을 떼면 다시 또렷하게 그린다 */
+let snap=null,snapC=null,snapD=null,rafQ=0,idleT=0;
+function moveDraw(){if(!rafQ)rafQ=requestAnimationFrame(()=>{rafQ=0;draw(1)});clearTimeout(idleT);idleT=setTimeout(()=>draw(),160)}
+function draw(fast){if(!view||!W)return;const st=getComputedStyle(document.body),ink=baseOn()?'#16181c':st.color;cx.clearRect(0,0,W,H);basePaint(cx,view,W/2,H/2,W,H);baseUi();
+  if(dxf){const ok=snap&&snapD===dxf&&snap.ink===ink&&snap.W===W&&snap.H===H&&snap.pw===cv.width,same=ok&&snap.E===view.E&&snap.N===view.N&&snap.s===view.s;
+    if(ok&&(same||fast)){const k=view.s/snap.s,[x,y]=sp(snap.E,snap.N);cx.drawImage(snapC,x-W/2*k,y-H/2*k,W*k,H*k)}
+    else if(baseOn()){if(!snapC)snapC=document.createElement('canvas');dxfLayer(snapC,cv.width,cv.height,cv.width/W,g=>dxfPaint(g,view,W/2,H/2,view.E-W/2/view.s,view.E+W/2/view.s,view.N-H/2/view.s,view.N+H/2/view.s,ink,.5,.75,1500,40));
+      snap={E:view.E,N:view.N,s:view.s,W,H,pw:cv.width,ink};snapD=dxf;cx.drawImage(snapC,0,0,W,H)}
+    else{const t0=performance.now();dxfPaint(cx,view,W/2,H/2,view.E-W/2/view.s,view.E+W/2/view.s,view.N-H/2/view.s,view.N+H/2/view.s,ink,.5,.75,1500,40);
+      if(performance.now()-t0>12){if(!snapC)snapC=document.createElement('canvas');if(snapC.width!==cv.width||snapC.height!==cv.height){snapC.width=cv.width;snapC.height=cv.height}
+        const g=snapC.getContext('2d');g.clearRect(0,0,snapC.width,snapC.height);g.drawImage(cv,0,0);snap={E:view.E,N:view.N,s:view.s,W,H,pw:cv.width,ink};snapD=dxf}else snap=null}}
   cx.font='600 13px Pretendard,sans-serif';
   mapPts().forEach(p=>{const[x,y]=sp(p.E,p.N);cx.fillStyle='#2b6fd6';cx.beginPath();cx.arc(x,y,4,0,7);cx.fill();if(view.s>8)cx.fillText(p.name,x+6,y-6)});
   T.forEach((t,i)=>{const[x,y]=sp(t.E,t.N),sel=i===cfg.ti;cx.fillStyle=t.done?'#0a9d4a':sel?'#ff5a00':ink;cx.beginPath();cx.moveTo(x,y-(sel?11:8));cx.lineTo(x+(sel?9:7),y+(sel?7:5));cx.lineTo(x-(sel?9:7),y+(sel?7:5));cx.closePath();cx.fill();cx.fillText(t.name,x+10,y+4)});
@@ -752,9 +925,9 @@ function draw(){if(!view||!W)return;const st=getComputedStyle(document.body),ink
 const pts=new Map();let pinch=null,moved=0;
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.offsetX,e.offsetY]);moved=0;if(pts.size===2){const[a,b]=[...pts.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),s:view.s}}};
 cv.onpointermove=e=>{if(!pts.has(e.pointerId)||!view)return;const p=pts.get(e.pointerId),dx=e.offsetX-p[0],dy=e.offsetY-p[1];moved+=Math.abs(dx)+Math.abs(dy);
-  pts.set(e.pointerId,[e.offsetX,e.offsetY]);if(pts.size===2&&pinch){const[a,b]=[...pts.values()];view.s=Math.max(.01,Math.min(2000,pinch.s*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d))}else if(pts.size===1){view.E-=dx/view.s;view.N+=dy/view.s}draw()};
+  pts.set(e.pointerId,[e.offsetX,e.offsetY]);if(pts.size===2&&pinch){const[a,b]=[...pts.values()];view.s=Math.max(.01,Math.min(2000,pinch.s*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d))}else if(pts.size===1){view.E-=dx/view.s;view.N+=dy/view.s}moveDraw()};
 cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(e.type==='pointerup'&&moved<8&&pts.size===0)tap(e.offsetX,e.offsetY)};
-cv.onwheel=e=>{e.preventDefault();view.s=Math.max(.01,Math.min(2000,view.s*(e.deltaY<0?1.2:1/1.2)));draw()};
+cv.onwheel=e=>{e.preventDefault();view.s=Math.max(.01,Math.min(2000,view.s*(e.deltaY<0?1.2:1/1.2)));moveDraw()};
 $('mIn').onclick=()=>{view.s*=1.5;draw()};$('mOut').onclick=()=>{view.s/=1.5;draw()};$('mFit').onclick=fit;$('mAll').onclick=()=>setMapAll(!cfg.mapAll);
 $('mMe').onclick=()=>{if(!pos)return toast('위치가 없습니다');view.E=pos.E;view.N=pos.N;view.s=Math.max(view.s,40);draw()};
 function tap(x,y){const pop=$('pop');let best=null,bd=28;
@@ -817,13 +990,14 @@ function dxfInfoText(name){if(!dxf)return;$('dxfInfo').textContent=`${name||cfg.
 if(dxf){dxf=dxfUpgrade(dxf);try{localStorage.removeItem('gpsui.dxf')}catch{}DB.put('dxf',dxf).catch(()=>{})}
 else DB.get('dxf').then(d=>{if(d){dxf=dxfUpgrade(d);dxfInfoText();draw()}}).catch(()=>{});
 $('dxf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(/\.dwg$/i.test(f.name))return toast('DWG는 못 읽습니다. 캐드에서 DXF로 저장한 파일을 골라주세요');if(!/\.dxf$/i.test(f.name))return toast('.dxf 파일을 골라주세요');
+  if(dxf&&!await ask(`지금 도면(${cfg.dxfName||'도면'})이 새 도면(${f.name})으로 바뀝니다.\n이전 도면을 다시 보려면 그 파일을 다시 불러와야 합니다.\n찍은 점은 그대로입니다.`,null,'바꾸기','취소'))return;
   $('dxfInfo').textContent=`${f.name} 읽는 중… (${(f.size/1048576).toFixed(1)} MB, 큰 도면은 10~30초 걸릴 수 있습니다)`;await new Promise(r=>setTimeout(r,50));
   try{const b=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(b);if(/\$DWGCODEPAGE\s*\r?\n\s*3\s*\r?\n\s*ANSI_949/.test(t.slice(0,20000))&&!/\$ACADVER\s*\r?\n\s*1\s*\r?\n\s*AC10(2[1-9]|3)/.test(t.slice(0,4000))){try{t=new TextDecoder('euc-kr').decode(b)}catch{}}
     const d=parseDxf(t);t=null;if(!d.L.length&&!d.X.length)return toast('도면에서 선을 찾지 못했습니다 (DWG는 DXF로 저장해서 넣어주세요)');
     dxf=d;cfg.dxfName=f.name;save('cfg',cfg);dxfInfoText(f.name);fit();
     try{await DB.put('dxf',dxf)}catch(err){toast('도면이 너무 커서 저장은 못 했습니다. 이번에만 보입니다')}}
   catch(err){$('dxfInfo').textContent='DXF를 읽지 못했습니다';toast('DXF를 읽지 못했습니다')}};
-$('dxfClr').onclick=()=>{dxf=null;DB.put('dxf',null).catch(()=>{});try{localStorage.removeItem('gpsui.dxf')}catch{}$('dxfInfo').textContent='도면을 지웠습니다';draw()};
+$('dxfClr').onclick=async()=>{if(!dxf)return toast('불러온 도면이 없습니다');if(!await ask(`불러온 도면(${cfg.dxfName||'도면'})을 지웁니다.\n다시 보려면 DXF 파일을 다시 불러와야 합니다.\n찍은 점은 그대로입니다.`,null,'지우기','취소'))return;dxf=null;DB.put('dxf',null).catch(()=>{});try{localStorage.removeItem('gpsui.dxf')}catch{}$('dxfInfo').textContent='도면을 지웠습니다';draw()};
 
 /* ── 화면 꺼짐 방지 ── */
 let wl=null;async function keepAwake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch{}}
@@ -860,23 +1034,28 @@ function useInfo(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=lo
   e.textContent=`저장된 점 ${P.length.toLocaleString()}개 · 저장 공간 약 ${pct<1?pct.toFixed(1):Math.round(pct)}% 사용 · 앞으로 약 ${left.toLocaleString()}점 더 저장 가능 (어림값)`+(pct>=80?' · 공간이 얼마 안 남았습니다. 파일로 저장한 뒤 오래된 번호를 지워 주세요':'');
   e.classList.toggle('full',pct>=80)}
 /* ── 측량 화면 작은 지도: 보기 전용. 내 위치와 지금 찍는 번호(현장)의 점에 자동으로 맞춘다. 누르면 지도 탭으로 ── */
-var mm=$('mmap'),mx=mm.getContext('2d'),mW=0,mH=0,mmAt=0;
+var mm=$('mmap'),mx=mm.getContext('2d'),mW=0,mH=0,mmAt=0,mmSnap=null,mmSnapC=null;
 const KCOL={O:'#c45a66',K:'#9b2c8a',W:'#e26d5a',C:'#2f6f4f'};
 function mmSize(){const r=mm.getBoundingClientRect(),d=devicePixelRatio||1;if(!r.width)return;mW=r.width;mH=r.height;mm.width=mW*d;mm.height=mH*d;mx.setTransform(d,0,0,d,0,0);mmDraw(1)}
 new ResizeObserver(mmSize).observe($('mini'));
 function mmDraw(force){if(!mx||!mW||$('t-survey').hidden)return;const now=Date.now();if(!force&&now-mmAt<700)return;mmAt=now;
-  const ink=getComputedStyle(document.body).color,bg=getComputedStyle($('mini')).backgroundColor,cur=curPts(),all=cfg.mapAll||!cur.length,oth=all?P.filter(p=>!cur.includes(p)):[];
+  const ink=baseOn()?'#16181c':getComputedStyle(document.body).color,bg=baseOn()?'#ffffff':getComputedStyle($('mini')).backgroundColor,cur=curPts(),all=cfg.mapAll||!cur.length,oth=all?P.filter(p=>!cur.includes(p)):[];
   mapTag();const on=cfg.miniDxf!==0;$('mmDxf').setAttribute('aria-pressed',on&&!!dxf);$('mmDxf').innerHTML='도면<small>'+(dxf?(on?'켜짐':'꺼짐'):'없음')+'</small>';$('mmDxf').disabled=!dxf;
   const fp=[...cur,...oth];if(pos)fp.push(pos);
   let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(const p of fp){a=Math.min(a,p.E);b=Math.max(b,p.E);c=Math.min(c,p.N);d=Math.max(d,p.N)}
-  mx.clearRect(0,0,mW,mH);mx.font='700 13px Pretendard,sans-serif';mx.lineJoin='round';
+  mx.clearRect(0,0,mW,mH);mx.font='700 13px Pretendard,sans-serif';mx.lineJoin='round';baseUi();
   if(!fp.length){mx.fillStyle=ink;mx.globalAlpha=.6;mx.fillText('위치를 받으면 여기에 표시됩니다',12,mH/2+20);mx.globalAlpha=1;return}
-  const padR=80,aw=mW-padR,v={E:(a+b)/2,N:(c+d)/2,s:Math.min(45,Math.min((aw-70)/Math.max(b-a,1),(mH-84)/Math.max(d-c,1)))};
+  const padR=80,aw=mW-padR,v={E:(a+b)/2,N:(c+d)/2,s:Math.min(baseOn()?8:45,Math.min((aw-70)/Math.max(b-a,1),(mH-84)/Math.max(d-c,1)))};
   const sp=(E,N)=>[aw/2+(E-v.E)*v.s,mH/2+10-(N-v.N)*v.s];
-  if(dxf&&on){const e0=v.E-aw/2/v.s,e1=v.E+(aw/2+padR)/v.s,n0=v.N-(mH/2)/v.s,n1=v.N+(mH/2+10)/v.s,px=1/v.s;mx.strokeStyle=ink;mx.globalAlpha=.45;mx.lineWidth=1;mx.beginPath();
-    for(const l of dxf.L){const bb=l.bb;if(bb[2]<e0||bb[0]>e1||bb[3]<n0||bb[1]>n1)continue;if(bb[2]-bb[0]<px&&bb[3]-bb[1]<px)continue;const q=l.q;let[x,y]=sp(q[0][0],q[0][1]);mx.moveTo(x,y);for(let i=1;i<q.length;i++){[x,y]=sp(q[i][0],q[i][1]);mx.lineTo(x,y)}}
-    mx.stroke();if(dxf.X.length){mx.fillStyle=ink;mx.globalAlpha=.6;let k=0;for(const t of dxf.X){const hp=t[2]*v.s;if(hp<7)continue;if(t[0]<e0-50||t[0]>e1||t[1]<n0||t[1]>n1+5)continue;if(++k>300)break;const[x,y]=sp(t[0],t[1]);mx.save();mx.translate(x,y);if(t[3])mx.rotate(-t[3]*Math.PI/180);mx.font=Math.min(hp,22).toFixed(1)+'px Pretendard,sans-serif';mx.fillText(t[4],0,0);mx.restore()}}
-    mx.globalAlpha=1;mx.font='700 13px Pretendard,sans-serif'}
+  basePaint(mx,v,aw/2,mH/2+10,mW,mH);
+  if(dxf&&on){const m=mmSnap,pw=mm.width,ok=m&&m.d===dxf&&m.ink===ink&&m.W===mW&&m.H===mH&&m.pw===pw&&Math.abs(v.s/m.s-1)<.004,dx=ok?(m.E-v.E)*v.s:0,dy=ok?-(m.N-v.N)*v.s:0;
+    if(ok&&Math.abs(dx)<.75&&Math.abs(dy)<.75)mx.drawImage(mmSnapC,dx,dy,mW,mH);
+    else if(baseOn()){if(!mmSnapC)mmSnapC=document.createElement('canvas');dxfLayer(mmSnapC,pw,mm.height,pw/mW,g=>dxfPaint(g,v,aw/2,mH/2+10,v.E-aw/2/v.s,v.E+(aw/2+padR)/v.s,v.N-(mH/2)/v.s,v.N+(mH/2+10)/v.s,ink,.45,.6,300,22));
+      mmSnap={E:v.E,N:v.N,s:v.s,W:mW,H:mH,pw,ink,d:dxf};mx.drawImage(mmSnapC,0,0,mW,mH)}
+    else{const t0=performance.now();dxfPaint(mx,v,aw/2,mH/2+10,v.E-aw/2/v.s,v.E+(aw/2+padR)/v.s,v.N-(mH/2)/v.s,v.N+(mH/2+10)/v.s,ink,.45,.6,300,22);
+      if(performance.now()-t0>12){if(!mmSnapC)mmSnapC=document.createElement('canvas');if(mmSnapC.width!==pw||mmSnapC.height!==mm.height){mmSnapC.width=pw;mmSnapC.height=mm.height}
+        const g=mmSnapC.getContext('2d');g.clearRect(0,0,pw,mm.height);g.drawImage(mm,0,0);mmSnap={E:v.E,N:v.N,s:v.s,W:mW,H:mH,pw,ink,d:dxf}}else mmSnap=null}
+    mx.font='700 13px Pretendard,sans-serif'}
   const lab=(t,x,y,col)=>{mx.lineWidth=4;mx.strokeStyle=bg;mx.strokeText(t,x,y);mx.fillStyle=col;mx.fillText(t,x,y)};
   if(oth.length){const seen={};oth.forEach(p=>{const[x,y]=sp(p.E,p.N);mx.fillStyle='#8a9099';mx.beginPath();mx.arc(x,y,4,0,7);mx.fill();const k=gKey(p);if(!seen[k]&&oth.length<400){seen[k]=1;lab(fnm(k),x+7,y-7,'#6b7078')}})}
   const base=cfg.mode==='bs'?bsBase():'',last=cur[cur.length-1],few=cur.length<=60;
@@ -888,6 +1067,8 @@ function mmDraw(force){if(!mx||!mW||$('t-survey').hidden)return;const now=Date.n
   const m=[0.5,1,2,5,10,20,50,100,200,500,1000,2000,5000].find(u=>u*v.s>=50)||5000;mx.fillStyle=ink;mx.fillRect(10,mH-14,m*v.s,4);mx.font='600 12px Pretendard,sans-serif';mx.fillText(m+' m',10,mH-20);mx.fillText('북 ↑',aw-34,mH-12)}
 $('mmDxf').onclick=()=>{cfg.miniDxf=cfg.miniDxf===0?1:0;save('cfg',cfg);mmDraw(1)};
 $('mmAll').onclick=()=>setMapAll(!cfg.mapAll);
+$('mmBase').onclick=$('mBase').onclick=e=>{e.stopPropagation();setBase(!baseOn())};
+addEventListener('online',()=>{BASE.failAt=0;for(const[k,t]of BASE.tiles)if(t.bad)BASE.tiles.delete(k);baseRedraw()});addEventListener('offline',baseRedraw);
 mm.onclick=()=>{show('map');requestAnimationFrame(()=>{resize();fit()})};
 const SIM_OK=!/github\.io$/i.test(location.hostname);
 if(!SIM_OK){cfg.sim=false;save('cfg',cfg);$('simOn').hidden=true;$('simTog').hidden=true}
