@@ -149,6 +149,9 @@ h2{font-size:20px;margin:0 0 10px;line-height:1.2}
 .rec.okfx{background:var(--ok,#14a44d)!important;border-color:var(--ok,#14a44d)!important;color:#fff!important}
 .modal{position:fixed;top:0;left:0;right:0;bottom:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
 .modal .card{max-width:420px;width:100%;max-height:92vh;overflow:auto}
+/* 설정의 작업 모드: 처음 쓰는 사람이 찾기 쉽게 옅은 바탕색과 그림자만 준다 */
+.modebox{grid-column:1/-1;background:light-dark(#e9f1ff,#1c2a40);border:2px solid light-dark(#b9cdf2,#3a5078);border-radius:14px;padding:10px 12px 12px;box-shadow:0 2px 8px light-dark(#2b6fd624,#0006)}
+.modebox label{color:light-dark(#1f3f7a,#c5d8ff);font-weight:800}.modebox select{border-color:light-dark(#8fb0e8,#52709f);font-weight:800}
 #mOpts{display:grid;gap:8px;margin-top:6px}#mOpts[hidden]{display:none}#mOpts button{min-height:56px;font-size:18px;font-weight:800;text-align:left;padding:0 14px}#mOpts small{display:block;font-size:13px;font-weight:600;opacity:.75}
 #mInp{width:100%;min-height:56px;font-size:22px;font-weight:800;margin-top:4px}
 textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
@@ -351,7 +354,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
         <div><label for="txh">.scr 글자 높이 (m)</label><input id="txh" inputmode="decimal" value="0.5"></div>
         <div style="grid-column:1/-1"><label for="avg2">점 저장할 때 평균 횟수 (1초에 1회)</label><select id="avg2"><option value="1">1회 (즉시)</option><option value="2">2회 (SurPad 기본과 같음)</option><option value="5">5회</option><option value="10">10회</option><option value="30">30회</option></select></div>
         <div style="grid-column:1/-1"><label for="snd">점 저장할 때 소리</label><select id="snd"><option value="1">켜기 (삐빅)</option><option value="0">끄기</option></select></div>
-        <div style="grid-column:1/-1"><label for="mode">작업 모드 (측량 탭 화면)</label><select id="mode"><option value="gen">일반 측량</option><option value="bs">배수설비 (오수받이 · K · W · 연결관)</option></select></div>
+        <div class="modebox"><label for="mode">작업 모드 (측량 탭 화면)</label><select id="mode"><option value="gen">일반 측량</option><option value="bs">배수설비 (오수받이 · K · W · 연결관)</option></select></div>
         <div style="grid-column:1/-1"><label for="epsg">좌표계 (SurPad 작업 좌표계와 같게)</label><select id="epsg"><option value="5185">서부원점 EPSG:5185 (125°)</option><option value="5186">중부원점 EPSG:5186 (127°)</option><option value="5187">동부원점 EPSG:5187 (129°)</option><option value="5188">동해원점 EPSG:5188 (131°)</option></select></div>
       </div>
       <div class="row" style="margin-top:10px"><button id="simTog">시뮬레이션 켜기</button><button id="wipe" style="color:var(--bad)">초기화</button></div>
