@@ -69,7 +69,12 @@ h2{font-size:20px;margin:0 0 10px;line-height:1.2}
 .psel input,.list li.pk input{width:26px;height:26px;accent-color:var(--bad);flex:none}
 .pdel{min-height:52px;font-size:17px;font-weight:800;color:var(--bad);border-color:var(--bad)}
 .pdel:not(:disabled){background:var(--bad);color:#fff}.pdel:disabled{opacity:.45}
-.pren{grid-column:1/-1;min-height:52px;font-size:17px;font-weight:800}.pren:not(:disabled){background:var(--ink);border-color:var(--ink);color:var(--bg)}.pren:disabled{opacity:.45}
+.ptb{flex-wrap:nowrap!important;gap:6px}.ptb>*{flex:0 0 auto}.ptb [data-dl]{margin-left:10px}
+.renbar:empty{display:none}.renbar{margin:4px 0 6px}.renbar.on{background:light-dark(#e9f1ff,#1c2a40);border:2px solid light-dark(#b9cdf2,#3a5078);border-radius:14px;padding:10px}
+.renon{width:100%;min-height:48px;font-weight:800}.renon small{font-weight:600;opacity:.75;margin-left:6px}
+.renhd{font-weight:800;margin-bottom:8px}.renrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px}.renrow button{min-height:52px;padding:0 12px}
+.list li.pk.rk input{accent-color:#2b6fd6}.list li.pk.rk.on{background:light-dark(#e9f1ff,#1c2a40)}
+.pren{grid-column:auto;min-height:52px;font-size:17px;font-weight:800}.pren:not(:disabled){background:var(--ink);border-color:var(--ink);color:var(--bg)}.pren:disabled{opacity:.45}
 /* 위치 안내가 떠 있을 때는 안내를 낮게, 작은 지도를 줄여 저장 버튼이 가려지지 않게 한다 */
 #gpsNote{padding:10px 12px}#gpsNote p{margin:2px 0 8px!important}#gpsNote button{min-height:46px}
 #gpsNote:not([hidden])~#t-survey .mini,#spLost:not([hidden])~#t-survey .mini{height:96px}
@@ -265,6 +270,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
       <div class="card" style="margin-top:12px">
         <h2>이 관리번호의 점 <span class="small num" id="bsCount"></span></h2>
         <p class="small" style="margin:0 0 6px">체크한 점만 보냅니다. 아직 안 보낸 점은 자동으로 체크됩니다.</p>
+        <div class="renbar" id="bsRenBar"></div>
         <ul class="list" id="bsList"></ul>
         <button id="bsCsv" style="width:100%;margin-top:10px">SurPad용 파일 만들기 (가져오기용 CSV)</button>
         <p class="small" style="margin:6px 0 0">이 관리번호의 점 전부(다른 날 찍은 점 포함)를 <b>점명,N,E,높이</b> 형식(한글 CP949) 한 파일로 저장합니다. 앱: 다운로드/현장GPS/번호.csv (같은 번호는 덮어씀. 지운 점이 든 예전 파일은 덮어쓰기 전에 물어봄). SurPad/Input 폴더로 옮겨 SurPad에서 가져오세요.</p>
@@ -290,6 +296,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
     <div class="card" style="margin-top:12px">
       <h2 id="gListH">오늘 찍은 점 <span class="small num" id="gCount"></span></h2>
       <p class="small" style="margin:0 0 6px">체크한 점만 보냅니다. 아직 안 보낸 점은 자동으로 체크됩니다.</p>
+      <div class="renbar" id="gRenBar"></div>
       <ul class="list" id="recent"></ul>
       <button id="gCsv" style="width:100%;margin-top:10px">SurPad용 파일 만들기 (가져오기용 CSV)</button>
       <p class="small" style="margin:6px 0 0" id="gCsvTip"></p>
@@ -352,7 +359,6 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:14p
       <div class="psel" id="pSelBar">
         <label class="pall"><input type="checkbox" id="pAll"> 전체 선택</label>
         <button id="pDel" class="pdel" disabled>선택한 점 지우기</button>
-        <button id="pRen" class="pren" disabled>선택한 점 이름 바꾸기</button>
       </div>
       <ul class="list" id="pList" style="margin-top:4px"></ul>
     </div>
@@ -592,8 +598,8 @@ const genPts=()=>{const k=gCur();return P.filter(p=>!p.site&&gKey(p)===k)};
 const clr=o=>{for(const k in o)delete o[k]};
 const gChk={};
 function renderRecent(){requestAnimationFrame(()=>mmDraw(1));const L=genPts(),anyUnsent=L.some(p=>!p.sent);$('gCount').textContent=L.length?L.length+'점':'';
-  $('recent').innerHTML=L.length?L.map(p=>{const i=P.indexOf(p),ck=i in gChk?gChk[i]:(anyUnsent?!p.sent:true);
-    return `<li><div><div class="nm"><input type="checkbox" data-ck="${i}" ${ck?'checked':''} aria-label="${esc(p.name)} 보내기">${esc(p.name)} <span class="cd">${esc(p.code)}</span> ${p.sent?'<span class="sent">✓ 보냄</span>':''}</div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t.slice(11,16))}</div></div><div class="row" style="flex-wrap:nowrap"><button data-re="${i}">다시</button><button data-dl="${i}" aria-label="삭제">✕</button></div></li>`}).reverse().join(''):(cfg.gJob?'<li class="empty">이 현장에 찍은 점이 없습니다. 위 저장 버튼으로 찍으세요</li>':'<li class="empty">오늘 찍은 점이 없습니다. 위 저장 버튼으로 찍으세요</li>');if(typeof renderJob==='function')renderJob()}
+  renBar('gRenBar',L);$('recent').innerHTML=L.length?L.map(p=>{const i=P.indexOf(p),ck=i in gChk?gChk[i]:(anyUnsent?!p.sent:true);if(renSel)return renLi(p,i);
+    return `<li><div><div class="nm"><input type="checkbox" data-ck="${i}" ${ck?'checked':''} aria-label="${esc(p.name)} 보내기">${esc(p.name)} <span class="cd">${esc(p.code)}</span> ${p.sent?'<span class="sent">✓ 보냄</span>':''}</div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t.slice(11,16))}</div></div><div class="row ptb"><button data-rn="${i}">이름</button><button data-re="${i}">다시</button><button data-dl="${i}" aria-label="삭제">✕</button></div></li>`}).reverse().join(''):(cfg.gJob?'<li class="empty">이 현장에 찍은 점이 없습니다. 위 저장 버튼으로 찍으세요</li>':'<li class="empty">오늘 찍은 점이 없습니다. 위 저장 버튼으로 찍으세요</li>');if(typeof renderJob==='function')renderJob()}
 
 /* ── 데이터 ── */
 function renderData(){
@@ -638,7 +644,7 @@ async function siteSave(k){const I=folders().find(f=>f.k===k);if(!I)return;const
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([enc949(txt)],{type:'text/csv'}));a.download=name;a.dataset.dir='현장GPS';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
   catch{return ask('저장이 막혀 있습니다. 아래 내용을 복사해 쓰세요.',txt)}
   fileNote(k,name,L);L.forEach(p=>p.csv=true);save('points',P);renderData();savedFx(name,window.FIELD_APP?`다운로드/현장GPS 폴더 · 점 ${L.length}개`:`다운로드 폴더 · 점 ${L.length}개`)}
-function pSelUi(){const n=pSel.size;$('pSelBar').hidden=!P.length;$('pDel').disabled=!n;$('pDel').textContent=n?`선택한 ${n}점 지우기`:'선택한 점 지우기';$('pRen').disabled=!n;$('pRen').textContent=n>1?`선택한 ${n}점 이름 바꾸기`:'선택한 점 이름 바꾸기';$('pAll').checked=!!P.length&&n===P.length}
+function pSelUi(){const n=pSel.size;$('pSelBar').hidden=!P.length;$('pDel').disabled=!n;$('pDel').textContent=n?`선택한 ${n}점 지우기`:'선택한 점 지우기';$('pAll').checked=!!P.length&&n===P.length}
 $('pList').onclick=async e=>{const t=e.target;
   const gs=t.closest('[data-gs]'),gd=t.closest('[data-gd]'),gk=t.closest('[data-gk]'),go=t.closest('[data-go]');
   if(gs)return siteSave(gs.dataset.gs);
@@ -689,26 +695,38 @@ async function renPlan(I){
   const pre=pres[0],v=await askName(`${I.length}점의 이름 앞글자를 한꺼번에 바꿉니다.\n뒤 번호는 그대로 둡니다.\n지금 앞글자: ${pre||'(없음)'}\n\n새 앞글자를 넣으세요.`,pre);if(v==null)return null;
   if(v===pre){toast('앞글자가 그대로입니다');return null}
   const ch=I.map(i=>({i,name:v+String(P[i].name).slice(pre.length)}));if(ch.some(c=>!c.name)){toast('이름이 비게 됩니다');return null}return{ch}}
-$('pRen').onclick=async()=>{const I=[...pSel].filter(i=>P[i]).sort((a,b)=>a-b);if(!I.length)return;
-  const pl=await renPlan(I);if(!pl)return;const ch=pl.ch,idx=new Set(ch.map(c=>c.i)),dk=c=>c.site||gKey(P[c.i]);
-  if(I.some(i=>!P[i])||ch.some(c=>!P[c.i]))return toast('목록이 바뀌었습니다. 다시 골라 주세요');
+async function renDo(I){I=I.filter(i=>P[i]).sort((a,b)=>a-b);if(!I.length)return false;if(busy){toast('측정 중입니다. 저장이 끝난 뒤 바꿔 주세요');return false}
+  const O=I.map(i=>P[i]),moved=()=>busy||I.some((i,k)=>P[i]!==O[k]);
+  const pl=await renPlan(I);if(!pl)return false;if(moved()){toast('목록이 바뀌었습니다. 다시 골라 주세요');return false}const ch=pl.ch,idx=new Set(ch.map(c=>c.i)),dk=c=>c.site||gKey(P[c.i]);
   const seen=new Set(),dup=[];P.forEach((p,i)=>{if(!idx.has(i))seen.add(gKey(p)+'\n'+p.name)});
   for(const c of ch){const k=dk(c)+'\n'+c.name;if(seen.has(k))dup.push(c.name);seen.add(k)}
-  if(dup.length)return note1(`같은 묶음에 같은 이름이 이미 있어서 바꾸지 않았습니다.\n${[...new Set(dup)].slice(0,6).join(', ')}${dup.length>6?' …':''}\n\n다른 이름을 쓰거나, 겹치는 점을 먼저 정리해 주세요.`);
+  if(dup.length){await note1(`같은 묶음에 같은 이름이 이미 있어서 바꾸지 않았습니다.\n${[...new Set(dup)].slice(0,6).join(', ')}${dup.length>6?' …':''}\n\n다른 이름을 쓰거나, 겹치는 점을 먼저 정리해 주세요.`);return false}
   let have=0;if(pl.site){const D=P.filter((p,i)=>!idx.has(i)&&p.site===pl.site);have=D.length;const e=(D.find(p=>p.epsg)||{}).epsg,bad=e&&ch.find(c=>P[c.i].epsg&&P[c.i].epsg!==e);
-    if(bad)return note1(`${pl.site}에는 다른 좌표계(EPSG:${e})로 찍은 점이 있습니다.\n고른 점은 EPSG:${P[bad.i].epsg}라서 섞이지 않도록 옮기지 않았습니다.`)}
+    if(bad){await note1(`${pl.site}에는 다른 좌표계(EPSG:${e})로 찍은 점이 있습니다.\n고른 점은 EPSG:${P[bad.i].epsg}라서 섞이지 않도록 옮기지 않았습니다.`);return false}}
   const real=ch.filter(c=>c.name!==P[c.i].name),lines=(real.length?real:ch).slice(0,8).map(c=>`${P[c.i].name} → ${c.name}`).join('\n')+((real.length||ch.length)>8?`\n… 외 ${(real.length||ch.length)-8}점`:'');
   const msg=(pl.site?`${ch.length}점을 ${pl.old} → ${pl.site} 묶음으로 옮기고 이름을 바꿉니다.\n`+(have?`${pl.site}에 이미 있는 점 ${have}개와 합쳐집니다.\n`:'')+(real.length<ch.length?`이름에 번호 ${lastNum(pl.old)||pl.old}이(가) 없는 ${ch.length-real.length}점은 이름을 그대로 두고 옮기기만 합니다.\n`:''):pl.kind?`${ch.length}점을 ${KN[pl.kind]} 점으로 바꿉니다.\n`+(pl.moved?`${KN[pl.kind]} 번호가 이미 쓰이고 있어 ${pl.moved}점은 비어 있는 다음 번호로 붙였습니다. 아래에서 확인하세요.\n`:'')+(pl.skip?`이미 ${KN[pl.kind]}인 ${pl.skip}점은 그대로 둡니다.\n`:'')+(ch.some(c=>c.keep)?`이름에 종류 글자가 없는 ${ch.filter(c=>c.keep).length}점은 이름은 그대로 두고 종류만 바꿉니다.\n`:''):`${ch.length}점의 이름을 바꿉니다.\n`)+
     `\n${lines}\n\n좌표·시각·정밀도는 그대로입니다.\n이미 만든 파일과 SurPad에 넣은 점은 바뀌지 않으니, 바꾼 뒤 파일을 다시 저장하세요.`;
-  if(!await ask(msg,null,'바꾸기','취소'))return;
-  if(ch.some(c=>!P[c.i]))return toast('목록이 바뀌었습니다. 다시 골라 주세요');
+  if(!await ask(msg,null,'바꾸기','취소'))return false;
+  if(moved()){toast('목록이 바뀌었습니다. 다시 골라 주세요');return false}
   const bak=ch.map(c=>[c.i,JSON.stringify(P[c.i])]),KK={'오수':'O',k:'K',w:'W','연':'C'};
   for(const c of ch){const p=P[c.i];p.name=c.name;if(c.site)p.site=c.site;p.csv=false;p.sent=false;
     if(p.site&&!c.site){const m=c.name.match(/(오수|[kKwW]|연)\d*$/),k=c.kind||(m&&KK[m[1].toLowerCase()]);if(k&&k!==p.kind){if(p.code===KN[p.kind])p.code=KN[k];p.kind=k}}}
-  if(!save('points',P,1)){bak.forEach(([i,j])=>{P[i]=JSON.parse(j)});return toast('저장 공간이 부족해 바꾸지 못했습니다')}
+  if(!save('points',P,1)){bak.forEach(([i,j])=>{P[i]=JSON.parse(j)});toast('저장 공간이 부족해 바꾸지 못했습니다');return false}
   pSel.clear();clr(gChk);clr(bsChk);pOpen.add(dk(ch[0]));
   {let v=$('pName').value.trim(),g=genPts(),n=0;while(v&&g.some(p=>p.name===v)&&n++<9999)v=nextName(v);if(v&&v!==$('pName').value.trim()){$('pName').value=v;keepName()}}
-  renderData();renderRecent();renderBs();if(!$('t-map').hidden)draw();toast(`${ch.length}점 이름을 바꿨습니다`)};
+  renSel=null;renderData();renderRecent();renderBs();if(!$('t-map').hidden)draw();
+  if(pl.site&&pl.site!==cfg.bsSite)await note1(`${ch.length}점을 ${pl.site} 묶음으로 옮겼습니다.\n이 목록에서는 사라집니다. 관리번호 칸에 ${pl.site}을(를) 넣으면 다시 보입니다.`);else toast(`${ch.length}점 이름을 바꿨습니다`);return true}
+/* 측량 화면에서 여러 점 고르기: 보내기용 체크와 섞이지 않게 따로 고르는 상태를 둔다 (renSel = 고른 점들) */
+var renSel=null,renKey='';
+function renBar(id,L){if(renSel&&renKey!==curK())renSel=null;if(renSel)for(const p of[...renSel])if(!L.includes(p))renSel.delete(p);const e=$(id),n=renSel?renSel.size:0;
+  e.innerHTML=renSel?`<div class="renhd">이름을 바꿀 점을 고르세요</div><div class="renrow"><button data-rm="all">${n&&n===L.length?'전체 풀기':'전체 고르기'}</button><button data-rm="go" class="pren" ${n?'':'disabled'}>${n?n+'점 바꾸기':'바꾸기'}</button><button data-rm="off">취소</button></div>`
+    :(L.length>1?'<button data-rm="on" class="renon">여러 점 이름 바꾸기 <small>종류(w→k)·관리번호를 한꺼번에</small></button>':'');e.classList.toggle('on',!!renSel)}
+function renBarClick(pts,after){return async e=>{const b=e.target.closest('[data-rm]');if(!b)return;const m=b.dataset.rm,L=pts();
+  if(m==='on'){renSel=new Set();renKey=curK()}else if(m==='off')renSel=null;
+  else if(m==='all'&&renSel){if(renSel.size===L.length)renSel.clear();else L.forEach(p=>renSel.add(p))}
+  else if(m==='go'&&renSel&&renSel.size){await renDo([...renSel].map(p=>P.indexOf(p)).filter(i=>i>=0));return}
+  after()}}
+const renLi=(p,i,head)=>`<li class="pk rk${renSel.has(p)?' on':''}" data-rk="${i}"><input type="checkbox" data-rk="${i}" ${renSel.has(p)?'checked':''} aria-label="${esc(p.name)} 고르기"><div><div class="nm">${head||''}${esc(p.name)} <span class="cd">${p.site?'':esc(p.code)}</span></div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t.slice(11,16))}</div></div></li>`;
 const num=s=>{const v=parseFloat(String(s).replace(/,/g,''));return isFinite(v)?v:null};
 function addTarget(name,N,E,Z){T.push({name:name||'S'+(T.length+1),N,E,Z:Z??null});save('targets',T)}
 $('addT').onclick=()=>{const N=num($('aX').value),E=num($('aY').value);if(N==null||E==null)return toast('X, Y를 숫자로 입력하세요');
@@ -780,8 +798,8 @@ function renderBs(){requestAnimationFrame(()=>mmDraw(1));
   bsDistUpd();
   $('bsRec').disabled=!cfg.bsSite;$('bsBrk').setAttribute('aria-pressed',!!cfg.bsBrkNext);$('bsBrk').innerHTML='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M3 12h7l5-6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="3" cy="12" r="2.6" fill="currentColor"/><path d="M18 13v8M14 17h8" stroke="var(--acc)" stroke-width="2.8" stroke-linecap="round"/></svg>'+(cfg.bsBrkNext?'<span>추가 라인<small style="display:block;font-size:12px;color:var(--acc)">다음 점부터 적용</small></span>':'추가 라인');$('bsCount').textContent=L.length?L.length+'점':'';
   const anyUnsent=L.some(p=>!p.sent);
-  $('bsList').innerHTML=L.length?L.map(p=>{const i=P.indexOf(p);const ck=i in bsChk?bsChk[i]:(anyUnsent?!p.sent:true);
-    return `<li><div><div class="nm"><input type="checkbox" data-ck="${i}" ${ck?'checked':''} aria-label="${esc(p.name)} 보내기">${'<span class="kc '+p.kind+'">'+KN[p.kind]+'</span>'}${p.brk?'<span class="brk">┣ 추가 라인 </span>':''}${esc(p.name)} ${p.sent?'<span class="sent">✓ 보냄</span>':''}</div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t.slice(11,16))}</div></div><div class="row" style="flex-wrap:nowrap"><button data-re="${i}">다시</button><button data-dl="${i}" aria-label="삭제">✕</button></div></li>`}).reverse().join(''):'<li class="empty">'+(cfg.bsKind==='C'?'연결관만 찍는 번호입니다. 바로 저장하세요':'관리번호를 넣고 오수받이부터 저장하세요')+'</li>'}
+  renBar('bsRenBar',L);$('bsList').innerHTML=L.length?L.map(p=>{const i=P.indexOf(p);const ck=i in bsChk?bsChk[i]:(anyUnsent?!p.sent:true);if(renSel)return renLi(p,i,'<span class="kc '+p.kind+'">'+KN[p.kind]+'</span>');
+    return `<li><div><div class="nm"><input type="checkbox" data-ck="${i}" ${ck?'checked':''} aria-label="${esc(p.name)} 보내기">${'<span class="kc '+p.kind+'">'+KN[p.kind]+'</span>'}${p.brk?'<span class="brk">┣ 추가 라인 </span>':''}${esc(p.name)} ${p.sent?'<span class="sent">✓ 보냄</span>':''}</div><div class="num small">X ${f3(p.N)} · Y ${f3(p.E)}${p.Z!=null?' · Z '+f3(p.Z):''} · ${esc(p.t.slice(11,16))}</div></div><div class="row ptb"><button data-rn="${i}">이름</button><button data-re="${i}">다시</button><button data-dl="${i}" aria-label="삭제">✕</button></div></li>`}).reverse().join(''):'<li class="empty">'+(cfg.bsKind==='C'?'연결관만 찍는 번호입니다. 바로 저장하세요':'관리번호를 넣고 오수받이부터 저장하세요')+'</li>'}
 $('bsSite').onchange=()=>{cfg.bsBrkNext=false;let v=$('bsSite').value.trim();if(/^\d+$/.test(v))v=(cfg.bsPre||'BT')+'-'+v;cfg.bsSite=v;clr(bsChk);save('cfg',cfg);renderBs()};
 $('bsSiteBtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.bsBrkNext=false;cfg.bsSite=b.dataset.s;clr(bsChk);save('cfg',cfg);renderBs()};
 $('bsPre').onchange=()=>{cfg.bsPre=$('bsPre').value.trim();save('cfg',cfg);renderBs()};
@@ -799,14 +817,16 @@ $('bsRec').onclick=async()=>{if(!cfg.bsSite)return toast('관리번호를 먼저
   const k=cfg.bsKind,p=await measure(+cfg.avg||5,$('bsRec'));if(!p)return;
   if(!addPoint({...p,name:bsName(k),code:KN[k],site:cfg.bsSite,kind:k,brk:!!cfg.bsBrkNext&&bsPts().length>0})){renderBs();return}cfg.bsBrkNext=false;save('cfg',cfg);
   if(k==='O'){cfg.bsKind='K';save('cfg',cfg)}renderBs()};
-function ptListClick(chk,after){return async e=>{const t=e.target.closest('input,button')||e.target,c=t.dataset.ck,r=t.dataset.re,d=t.dataset.dl;
+function ptListClick(chk,after){return async e=>{const rk=e.target.closest('[data-rk]');if(rk){if(renSel){const p=P[+rk.dataset.rk];if(p){renSel.has(p)?renSel.delete(p):renSel.add(p)}}return after()}
+  const t=e.target.closest('input,button')||e.target,c=t.dataset.ck,r=t.dataset.re,d=t.dataset.dl,rn=t.dataset.rn;
+  if(rn!=null){if(!P[+rn]){after();return toast('목록을 새로 고쳤습니다. 다시 눌러주세요')}await renDo([+rn]);return}
   if((r!=null&&!P[+r])||(d!=null&&!P[+d])){after();return toast('목록을 새로 고쳤습니다. 다시 눌러주세요')}
   if(c!=null){chk[c]=t.checked;return}
   if(r!=null){const q=P[+r];if(!await ask(`${q.name} 자리를 다시 찍습니다. 이름은 그대로, 좌표만 바뀝니다.`))return;if(!await bsOk())return;
     const p=await measure(+cfg.avg||5,t);if(!p)return;if(q.site&&!siteEpOk())return;const bak=JSON.parse(JSON.stringify(q));for(const k of ['sd','zn','src','fix','epsg','obs','obs2'])delete q[k];Object.assign(q,{N:+p.N.toFixed(4),E:+p.E.toFixed(4),Z:p.Z==null?null:+p.Z.toFixed(4),acc:p.acc,n:p.n,sd:+p.sd.toFixed(4),zn:p.zn,src:p.src||'',fix:p.fix||'',epsg:p.epsg||cfg.epsg,...(p.obs?{obs:p.obs,obs2:p.obs2}:{}),t:new Date().toLocaleString('sv-SE'),sent:false,csv:false});
     if(save('points',P,1)){delete chk[r];savedFx(q.name,(zSub(p)||'저장됨').replace('저장됨','다시 저장됨'))}else{for(const k of Object.keys(q))delete q[k];Object.assign(q,bak);failFx(q.name)}after()}
   if(d!=null&&await ask(`${P[d].name}을(를) 지울까요?`)&&await trashOk([P[+d]])){P.splice(+d,1);clr(bsChk);clr(gChk);save('points',P);renderBs();renderRecent()}}}
-$('bsList').onclick=ptListClick(bsChk,()=>renderBs());
+$('bsList').onclick=ptListClick(bsChk,()=>renderBs());$('bsRenBar').onclick=renBarClick(()=>bsPts(),()=>renderBs());$('gRenBar').onclick=renBarClick(()=>genPts(),()=>renderRecent());
 $('recent').onclick=ptListClick(gChk,()=>renderRecent());
 function bsText(L,head){return (head||`관리번호:${cfg.bsSite.replace(/\s+/g,'')}`)+` 날짜:${new Date().toLocaleDateString('sv-SE')}\n`+
   L.map((p,i)=>(p.brk&&i>0?'---\n':'')+[p.name,p.N.toFixed(3),p.E.toFixed(3),p.Z==null?'':p.Z.toFixed(3),p.code].filter(v=>v!=='').join('  ')).join('\n')}
@@ -970,13 +990,14 @@ function dxfInfoText(name){if(!dxf)return;$('dxfInfo').textContent=`${name||cfg.
 if(dxf){dxf=dxfUpgrade(dxf);try{localStorage.removeItem('gpsui.dxf')}catch{}DB.put('dxf',dxf).catch(()=>{})}
 else DB.get('dxf').then(d=>{if(d){dxf=dxfUpgrade(d);dxfInfoText();draw()}}).catch(()=>{});
 $('dxf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(/\.dwg$/i.test(f.name))return toast('DWG는 못 읽습니다. 캐드에서 DXF로 저장한 파일을 골라주세요');if(!/\.dxf$/i.test(f.name))return toast('.dxf 파일을 골라주세요');
+  if(dxf&&!await ask(`지금 도면(${cfg.dxfName||'도면'})이 새 도면(${f.name})으로 바뀝니다.\n이전 도면을 다시 보려면 그 파일을 다시 불러와야 합니다.\n찍은 점은 그대로입니다.`,null,'바꾸기','취소'))return;
   $('dxfInfo').textContent=`${f.name} 읽는 중… (${(f.size/1048576).toFixed(1)} MB, 큰 도면은 10~30초 걸릴 수 있습니다)`;await new Promise(r=>setTimeout(r,50));
   try{const b=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(b);if(/\$DWGCODEPAGE\s*\r?\n\s*3\s*\r?\n\s*ANSI_949/.test(t.slice(0,20000))&&!/\$ACADVER\s*\r?\n\s*1\s*\r?\n\s*AC10(2[1-9]|3)/.test(t.slice(0,4000))){try{t=new TextDecoder('euc-kr').decode(b)}catch{}}
     const d=parseDxf(t);t=null;if(!d.L.length&&!d.X.length)return toast('도면에서 선을 찾지 못했습니다 (DWG는 DXF로 저장해서 넣어주세요)');
     dxf=d;cfg.dxfName=f.name;save('cfg',cfg);dxfInfoText(f.name);fit();
     try{await DB.put('dxf',dxf)}catch(err){toast('도면이 너무 커서 저장은 못 했습니다. 이번에만 보입니다')}}
   catch(err){$('dxfInfo').textContent='DXF를 읽지 못했습니다';toast('DXF를 읽지 못했습니다')}};
-$('dxfClr').onclick=()=>{dxf=null;DB.put('dxf',null).catch(()=>{});try{localStorage.removeItem('gpsui.dxf')}catch{}$('dxfInfo').textContent='도면을 지웠습니다';draw()};
+$('dxfClr').onclick=async()=>{if(!dxf)return toast('불러온 도면이 없습니다');if(!await ask(`불러온 도면(${cfg.dxfName||'도면'})을 지웁니다.\n다시 보려면 DXF 파일을 다시 불러와야 합니다.\n찍은 점은 그대로입니다.`,null,'지우기','취소'))return;dxf=null;DB.put('dxf',null).catch(()=>{});try{localStorage.removeItem('gpsui.dxf')}catch{}$('dxfInfo').textContent='도면을 지웠습니다';draw()};
 
 /* ── 화면 꺼짐 방지 ── */
 let wl=null;async function keepAwake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch{}}
